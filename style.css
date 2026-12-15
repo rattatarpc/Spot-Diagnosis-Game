@@ -2138,26 +2138,35 @@ body[data-role="student"] #btn-export-pdf {
     background: var(--panel-bg);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    padding: 2rem;
+    padding: 1.35rem 1.6rem;
     border-radius: 20px;
     max-width: 420px;
     width: 90%;
     color: var(--text-main);
     position: relative;
-    max-height: 85vh;
-    overflow-y: auto;
+    max-height: 94dvh;
+    overflow: hidden;
     border: 1px solid var(--glass-border);
     box-shadow: 0 16px 40px rgba(0,0,0,0.4);
 }
 
+.settings-panel .form-group {
+    margin-bottom: 0.75rem !important;
+}
+
+.settings-panel .settings-row {
+    margin-bottom: 0.75rem !important;
+    padding: 0.55rem 0.75rem !important;
+}
+
 .settings-select {
     width: 100%;
-    padding: 0.9rem 1rem;
-    border-radius: 12px;
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
     border: 2px solid var(--glass-border);
     background: var(--input-bg);
     color: var(--text-main);
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     outline: none;
     transition: border-color 0.3s;
     cursor: pointer;
