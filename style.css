@@ -135,13 +135,13 @@ h1, h2, h3 {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    box-shadow: none;
 }
 .nav-title {
     font-weight: bold;
     font-size: 1.1rem;
     color: var(--text-main);
-    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    text-shadow: none;
 }
 .nav-dropdown {
     position: absolute;
@@ -209,8 +209,28 @@ h1, h2, h3 {
 
 .auth-tier-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    filter: brightness(1.1);
+    box-shadow: none;
+    filter: brightness(0.97);
+}
+
+body[data-auth-tier="admin"] #auth-tier-badge {
+    background: var(--panel-bg);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: none;
+}
+
+body[data-auth-tier="guest"] #auth-tier-badge {
+    background: rgba(157, 195, 226, 0.24);
+    border-color: #9dc3e2;
+    color: #1E3A8A;
+    box-shadow: none;
+}
+
+body:not(.light-theme)[data-auth-tier="guest"] #auth-tier-badge {
+    background: rgba(157, 195, 226, 0.16);
+    border-color: #9dc3e2;
+    color: #9dc3e2;
 }
 
 .auth-tier-btn[aria-expanded="true"] .auth-tier-caret {
@@ -2078,19 +2098,19 @@ body[data-role="student"] #btn-export-pdf {
 
 /* Settings (appearance & sound) */
 .btn-icon {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: linear-gradient(145deg, var(--primary), var(--secondary));
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    color: var(--text-main);
+    border: 1.5px solid var(--border-color, var(--glass-border));
+    background: var(--panel-bg);
+    box-shadow: none;
+    color: var(--primary);
     font-size: 1.15rem;
     line-height: 1;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2099,11 +2119,11 @@ body[data-role="student"] #btn-export-pdf {
     -webkit-tap-highlight-color: transparent;
 }
 .btn-icon:hover {
-    background: linear-gradient(145deg, var(--primary-hover), var(--secondary-hover));
-    color: white;
+    background: var(--primary-muted, rgba(30, 58, 138, 0.08));
+    color: var(--primary);
     border-color: var(--primary);
-    transform: translateY(-1px) scale(1.05);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transform: translateY(-1px);
+    box-shadow: none;
 }
 .btn-icon:active {
     transform: scale(0.96);
@@ -3342,7 +3362,7 @@ body:not([data-role="host"]) #results-screen #btn-results-view-score {
     border: 1px solid var(--glass-border);
     border-radius: 999px;
     padding: 0.3rem 0.9rem 0.3rem 0.35rem;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    box-shadow: none;
 }
 .nav-title {
     font-size: 1.05rem;
@@ -7486,21 +7506,21 @@ body.light-theme .station-card-box {
 }
 
 .station-box-icon {
-    width: clamp(44px, 5.5vh, 54px) !important;
-    height: clamp(44px, 5.5vh, 54px) !important;
-    border-radius: 13px !important;
+    width: clamp(60px, 7.6vh, 74px) !important;
+    height: clamp(60px, 7.6vh, 74px) !important;
+    border-radius: 16px !important;
     background: var(--primary-muted, rgba(30,58,138,0.08)) !important;
     color: var(--primary) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    margin-bottom: clamp(0.3rem, 0.9vh, 0.55rem) !important;
+    margin-bottom: clamp(0.4rem, 1vh, 0.65rem) !important;
     transition: transform 0.2s ease !important;
 }
 
 .station-box-icon svg {
-    width: clamp(23px, 2.8vh, 28px) !important;
-    height: clamp(23px, 2.8vh, 28px) !important;
+    width: clamp(32px, 4vh, 40px) !important;
+    height: clamp(32px, 4vh, 40px) !important;
 }
 
 .station-card-box:hover .station-box-icon {
@@ -7596,15 +7616,15 @@ body.light-theme .station-card-box {
     }
     body:not([data-auth-tier="admin"]) .role-station-grid-3 .station-box-icon,
     body[data-auth-tier="guest"] .role-station-grid-3 .station-box-icon {
-        width: clamp(70px, 9.5vh, 92px) !important;
-        height: clamp(70px, 9.5vh, 92px) !important;
-        border-radius: 20px !important;
+        width: clamp(92px, 12.5vh, 118px) !important;
+        height: clamp(92px, 12.5vh, 118px) !important;
+        border-radius: 24px !important;
         margin-bottom: clamp(0.8rem, 1.8vh, 1.4rem) !important;
     }
     body:not([data-auth-tier="admin"]) .role-station-grid-3 .station-box-icon svg,
     body[data-auth-tier="guest"] .role-station-grid-3 .station-box-icon svg {
-        width: clamp(36px, 4.8vh, 46px) !important;
-        height: clamp(36px, 4.8vh, 46px) !important;
+        width: clamp(50px, 6.6vh, 64px) !important;
+        height: clamp(50px, 6.6vh, 64px) !important;
     }
     body:not([data-auth-tier="admin"]) .role-station-grid-3 .station-box-title,
     body[data-auth-tier="guest"] .role-station-grid-3 .station-box-title {
@@ -7653,14 +7673,14 @@ body.light-theme .station-card-box {
         margin-bottom: clamp(0.3rem, 0.8vh, 0.5rem) !important;
     }
     body[data-auth-tier="admin"] .station-box-icon {
-        width: clamp(48px, 5.8vh, 58px) !important;
-        height: clamp(48px, 5.8vh, 58px) !important;
-        border-radius: 14px !important;
-        margin-bottom: clamp(0.35rem, 0.9vh, 0.6rem) !important;
+        width: clamp(64px, 7.8vh, 78px) !important;
+        height: clamp(64px, 7.8vh, 78px) !important;
+        border-radius: 18px !important;
+        margin-bottom: clamp(0.4rem, 1vh, 0.7rem) !important;
     }
     body[data-auth-tier="admin"] .station-box-icon svg {
-        width: clamp(24px, 2.8vh, 29px) !important;
-        height: clamp(24px, 2.8vh, 29px) !important;
+        width: clamp(34px, 4.2vh, 42px) !important;
+        height: clamp(34px, 4.2vh, 42px) !important;
     }
     body[data-auth-tier="admin"] .station-box-title {
         font-size: clamp(1.12rem, 1.9vh, 1.28rem) !important;
@@ -7746,17 +7766,17 @@ body.light-theme .station-card-box {
         border-radius: 20px !important;
     }
     .role-station-grid-3 .station-box-icon {
-        width: clamp(38px, 5.2vh, 48px) !important;
-        height: clamp(38px, 5.2vh, 48px) !important;
-        border-radius: 12px !important;
-        margin-bottom: clamp(2px, 0.6vh, 4px) !important;
+        width: clamp(54px, 7.4vh, 66px) !important;
+        height: clamp(54px, 7.4vh, 66px) !important;
+        border-radius: 16px !important;
+        margin-bottom: clamp(4px, 0.8vh, 6px) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
     }
     .role-station-grid-3 .station-box-icon svg {
-        width: clamp(20px, 2.8vh, 26px) !important;
-        height: clamp(20px, 2.8vh, 26px) !important;
+        width: clamp(28px, 4vh, 36px) !important;
+        height: clamp(28px, 4vh, 36px) !important;
     }
     .role-station-grid-3 .station-box-title {
         font-size: clamp(1.02rem, 2.2vh, 1.25rem) !important;
@@ -7832,17 +7852,17 @@ body.light-theme .station-card-box {
         border-radius: 20px !important;
     }
     .role-station-grid-2 .station-box-icon {
-        width: clamp(38px, 5.2vh, 48px) !important;
-        height: clamp(38px, 5.2vh, 48px) !important;
-        border-radius: 12px !important;
-        margin-bottom: clamp(2px, 0.6vh, 4px) !important;
+        width: clamp(54px, 7.4vh, 66px) !important;
+        height: clamp(54px, 7.4vh, 66px) !important;
+        border-radius: 16px !important;
+        margin-bottom: clamp(4px, 0.8vh, 6px) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
     }
     .role-station-grid-2 .station-box-icon svg {
-        width: clamp(20px, 2.8vh, 26px) !important;
-        height: clamp(20px, 2.8vh, 26px) !important;
+        width: clamp(28px, 4vh, 36px) !important;
+        height: clamp(28px, 4vh, 36px) !important;
     }
     .role-station-grid-2 .station-box-title {
         font-size: clamp(1.02rem, 2.2vh, 1.25rem) !important;
@@ -8871,4 +8891,26 @@ body.light-theme .student-ans-attr-key {
 body.light-theme .student-ans-attr-pts.none {
     background: #fee2e2;
     color: #b91c1c;
+}
+
+/* Compact Formative Share Popup: fit everything in one popup without scrolling */
+.offline-share-swal.swal2-popup {
+    max-height: 94dvh !important;
+    overflow: hidden !important;
+}
+.offline-share-swal .swal2-title {
+    font-size: 1.45rem !important;
+    padding: 0.25rem 0 0.35rem !important;
+}
+.offline-share-swal .swal2-html-container {
+    margin: 0.25rem 0 0.5rem !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+.offline-share-swal .swal2-actions {
+    margin: 0.5rem auto 0 !important;
+}
+.offline-share-swal .swal2-confirm {
+    padding: 0.45rem 1.5rem !important;
+    font-size: 0.92rem !important;
 }

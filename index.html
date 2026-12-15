@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spot Diagnosis - Get into Your Playground</title>
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="stylesheet" href="style.css?v=33">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -57,7 +57,12 @@
                 </div>
             </div>
             <span id="connection-status" class="connection-status" role="status" aria-live="polite">Offline</span>
-            <button id="btn-settings" class="btn-icon" type="button" title="Appearance & Sound" aria-label="Open appearance and sound settings" onclick="openSettingsModal(event)">⚙️</button>
+            <button id="btn-settings" class="btn-icon" type="button" title="Appearance & Sound" aria-label="Open appearance and sound settings" onclick="openSettingsModal(event)">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
         </div>
         <!-- Hidden background music player -->
         <audio id="bgm-player" loop preload="none"></audio>
@@ -126,7 +131,6 @@
                 <div class="role-station-grid-3">
                     <!-- Box 1: Join Live Session (Pastel Blue) -->
                     <div class="station-card-box station-box-pastel-blue">
-                        <div class="station-box-badge">Live Case Session</div>
                         <div class="station-box-icon">
                             <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                 <rect width="20" height="14" x="2" y="3" rx="2"/>
@@ -142,7 +146,6 @@
 
                     <!-- Box 2: Self-Paced Assignment (Pastel Green) -->
                     <div class="station-card-box station-box-pastel-green">
-                        <div class="station-box-badge">Self-Paced</div>
                         <div class="station-box-icon">
                             <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -159,7 +162,6 @@
 
                     <!-- Box 3: Review Graded Cases (Pastel Purple) -->
                     <div class="station-card-box station-box-pastel-purple">
-                        <div class="station-box-badge">Results & Review</div>
                         <div class="station-box-icon">
                             <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="12" r="10"/>
@@ -182,7 +184,6 @@
                     <div class="role-station-grid-2">
                         <!-- Box 1: Design Your Games (Blue) -->
                         <div class="station-card-box station-box-instructor-blue">
-                            <div class="station-box-badge">Case Authoring</div>
                             <div class="station-box-icon">
                                 <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 20h9"/>
@@ -198,7 +199,6 @@
 
                         <!-- Box 2: Formative Assessment (Red) -->
                         <div class="station-card-box station-box-instructor-red">
-                            <div class="station-box-badge">Formative Review</div>
                             <div class="station-box-icon">
                                 <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M9 11l3 3L22 4"/>
@@ -242,8 +242,7 @@
             <div class="library-dashboard-container">
                 <header class="library-header-row">
                     <div>
-                        <div class="auth-brand-badge">Quiz Management</div>
-                        <h1 class="library-main-title">Diagnostic Case Library</h1>
+                        <h1 class="library-main-title">Quiz Library</h1>
                     </div>
                     <div class="library-header-actions">
                         <button id="btn-create-new-quiz" class="btn-primary">
@@ -255,12 +254,9 @@
 
                 <!-- Utility Action Bar -->
                 <div class="library-toolbar">
-                    <button id="btn-open-offline-dashboard-login" class="btn-secondary btn-sm">Formative Assessment</button>
-                    <button id="btn-dashboard-download" class="btn-secondary btn-sm">Download Shared Quiz</button>
+                    <button id="btn-dashboard-download" class="btn-secondary btn-sm">Download Quiz</button>
                     <button id="btn-import-local-quizzes" class="btn-secondary btn-sm">Import JSON</button>
-                    <button id="btn-export-local-quizzes" class="btn-secondary btn-sm">Export All</button>
                     <input id="local-quizzes-file" type="file" accept="application/json,.json" hidden>
-                    <button id="btn-ai-settings" class="btn-secondary btn-sm" style="display: none;">AI Auto-Grading Settings</button>
                 </div>
 
                 <div id="local-quizzes-list" class="questions-list library-cards-grid">
@@ -1088,15 +1084,14 @@
                     <div class="offline-teacher-actions" style="display: flex; gap: 0.65rem; flex-wrap: wrap; justify-content: center; align-items: center;">
                         <button id="btn-offline-share-info" class="btn-secondary" style="width: auto; min-width: 130px; padding: 0.55rem 1.15rem; font-size: 0.92rem;">Code & QR</button>
                         <button id="btn-offline-edit-window" class="btn-secondary" style="width: auto; min-width: 130px; padding: 0.55rem 1.15rem; font-size: 0.92rem;">Schedule Window</button>
-                        <button id="btn-offline-release-all" class="btn-primary" style="width: auto; min-width: 150px; padding: 0.55rem 1.15rem; font-size: 0.92rem; background: var(--success); border-color: var(--success);">Release All Results</button>
-                        <button id="btn-offline-export-csv" class="btn-secondary" style="width: auto; min-width: 130px; padding: 0.55rem 1.15rem; font-size: 0.92rem;">Export CSV</button>
+                        <button id="btn-offline-release-all" class="btn-secondary" style="width: auto; min-width: 150px; padding: 0.55rem 1.15rem; font-size: 0.92rem;">Release All Results</button>
+                        <button id="btn-offline-export-csv" class="btn-secondary" style="width: auto; min-width: 130px; padding: 0.55rem 1.15rem; font-size: 0.92rem;">Export Result</button>
                     </div>
                 </div>
 
                 <!-- Teacher View Tabs -->
                 <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; justify-content: center; align-items: center; margin: 1.25rem 0 1.75rem;">
                     <button class="btn-pill btn-pill-primary offline-t-tab" data-tab="students" style="padding: 0.55rem 1.35rem; font-size: 0.95rem;">Students</button>
-                    <button class="btn-pill btn-pill-outline offline-t-tab" data-tab="by-question" style="padding: 0.55rem 1.35rem; font-size: 0.95rem;">Grade by Question</button>
                     <button class="btn-pill btn-pill-outline offline-t-tab" data-tab="stats" style="padding: 0.55rem 1.35rem; font-size: 0.95rem;">Stats & Score Chart</button>
                 </div>
 
@@ -1359,6 +1354,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
     <script src="app-services.js?v=9"></script>
-    <script src="app.js?v=49"></script>
+    <script src="app.js?v=57"></script>
 </body>
 </html>

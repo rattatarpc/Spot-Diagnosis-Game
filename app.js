@@ -1503,8 +1503,8 @@ function applyAuthTierUI(tier) {
             userMenuContainer.style.display = 'inline-flex';
             if (label) label.innerText = isAdmin ? 'Admin' : 'Guest';
             if (badge) {
-                badge.style.borderColor = isAdmin ? 'var(--primary)' : '#8b3dff';
-                badge.style.color = isAdmin ? 'var(--primary)' : '#c4b5fd';
+                badge.style.borderColor = '';
+                badge.style.color = '';
                 badge.setAttribute('aria-expanded', 'false');
             }
         }
@@ -1514,8 +1514,8 @@ function applyAuthTierUI(tier) {
         } else {
             badge.style.display = 'inline-block';
             badge.innerText = isAdmin ? 'Admin' : 'Guest';
-            badge.style.borderColor = isAdmin ? 'var(--primary)' : '#8b3dff';
-            badge.style.color = isAdmin ? 'var(--primary)' : '#c4b5fd';
+            badge.style.borderColor = '';
+            badge.style.color = '';
         }
     }
 
@@ -1937,7 +1937,7 @@ async function renderDashboard() {
         const formativeBadgeHtml = matchedAssign ? `
             <div style="margin-top: 6px;">
                 <span class="badge-formative-note" style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; padding:3px 10px; border-radius:6px; background:rgba(139, 61, 255, 0.12); color:#8b3dff; border:1px solid rgba(139, 61, 255, 0.35); font-weight:600;">
-                    📝 Formative Active: <strong>${escapeHtml(matchedAssign.assignCode)}</strong>
+                    Formative Active: <strong>${escapeHtml(matchedAssign.assignCode)}</strong>
                     <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(Due: ${formatDateTimeEn(matchedAssign.closesAt)})</span>
                 </span>
             </div>
@@ -1953,7 +1953,7 @@ async function renderDashboard() {
                 </div>
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px;">
-                <button class="btn-pill btn-pill-outline btn-host-now" data-index="${index}">Host Live</button>
+                <button class="btn-pill btn-pill-outline btn-host-now" data-index="${index}">Go Live</button>
                 ${matchedAssign ? `<button class="btn-pill btn-pill-primary btn-open-matched-assign" data-code="${escapeHtml(matchedAssign.assignCode)}" data-pin="${escapeHtml(matchedAssign.pin || '')}" style="background:#8b3dff; border-color:#8b3dff;">Open Formative</button>` : `<button class="btn-pill btn-pill-outline btn-create-offline" data-index="${index}" style="border-color:#8b3dff; color:#8b3dff;">Set as Formative</button>`}
                 <button class="btn-pill btn-pill-outline btn-share-cloud" data-index="${index}">Share / Get Code</button>
                 <button class="btn-pill btn-pill-primary btn-edit-quiz" data-index="${index}">Edit</button>
@@ -2140,7 +2140,7 @@ function populateModelOptions(providerKey) {
 }
 
 const aiSettingsModal = document.getElementById('ai-settings-modal');
-document.getElementById('btn-ai-settings').addEventListener('click', () => {
+document.getElementById('btn-ai-settings')?.addEventListener('click', () => {
     const provider = HARDCODED_AI_PROVIDER;
     document.getElementById('ai-provider').value = provider;
     populateModelOptions(provider);
@@ -6503,11 +6503,11 @@ async function openCreateOfflineAssignmentModal(quiz) {
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
                     <div>
-                        <label style="font-weight:600; display:block; margin-bottom:4px;">Start Time (Leave blank = open immediately)</label>
+                        <label style="font-weight:600; display:block; margin-bottom:4px;">Start Time</label>
                         <input id="swal-off-opens" type="datetime-local" class="swal2-input" style="margin:0; width:100%; font-size:0.85rem;">
                     </div>
                     <div>
-                        <label style="font-weight:600; display:block; margin-bottom:4px;">Due Time (Close Submissions)</label>
+                        <label style="font-weight:600; display:block; margin-bottom:4px;">Due Time</label>
                         <input id="swal-off-closes" type="datetime-local" class="swal2-input" style="margin:0; width:100%; font-size:0.85rem;" value="${toDatetimeLocalValue(defaultClose)}">
                     </div>
                 </div>
@@ -6606,21 +6606,22 @@ async function openCreateOfflineAssignmentModal(quiz) {
 function showOfflineShareModal(assignCode, reviewerPin, meta = {}) {
     const shareUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}?assign=${assignCode}`;
     Swal.fire({
-        title: 'Formative Assignment Created!',
-        width: 560,
+        title: 'Formative Assignment',
+        width: 520,
+        padding: '1rem 1.25rem',
+        customClass: { popup: 'offline-share-swal' },
         html: `
             <div style="text-align:center;">
-                <div style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.3rem;">Student Assignment Code</div>
-                <div style="font-size:2.2rem; font-weight:800; letter-spacing:0.12em; color:var(--primary); margin-bottom:0.5rem;">${escapeHtml(assignCode)}</div>
-                <div style="background:rgba(234,179,8,0.14); border:1px solid #eab308; border-radius:8px; padding:0.55rem; margin-bottom:0.9rem; font-size:0.9rem;">
-                    <strong>Reviewer PIN (Teacher):</strong> <code style="font-size:1.15rem; font-weight:700;">${escapeHtml(reviewerPin || '(Use configured PIN)')}</code>
-                    <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Keep this PIN to grade responses or share with co-teachers.</div>
+                <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.1rem;">Assignment Code</div>
+                <div style="font-size:1.85rem; font-weight:800; letter-spacing:0.12em; color:var(--primary); margin-bottom:0.4rem; line-height:1.15;">${escapeHtml(assignCode)}</div>
+                <div style="background:rgba(234,179,8,0.14); border:1px solid #eab308; border-radius:8px; padding:0.4rem 0.65rem; margin-bottom:0.55rem; font-size:0.85rem;">
+                    <strong>Reviewer PIN:</strong> <code style="font-size:1.05rem; font-weight:700;">${escapeHtml(reviewerPin || '(Use configured PIN)')}</code>
+                    <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">Keep this PIN to grade responses or share with co-teachers.</div>
                 </div>
-                <div id="offline-share-qr" style="display:flex; justify-content:center; margin:0.75rem auto; background:#fff; padding:12px; border-radius:10px; width:fit-content;"></div>
-                <div style="font-size:0.78rem; color:var(--text-muted); word-break:break-all; margin-bottom:0.75rem;">${escapeHtml(shareUrl)}</div>
+                <div id="offline-share-qr" style="display:flex; justify-content:center; margin:0.45rem auto; background:#fff; padding:8px; border-radius:10px; width:fit-content;"></div>
+                <div style="font-size:0.74rem; color:var(--text-muted); word-break:break-all; margin-bottom:0.55rem;">${escapeHtml(shareUrl)}</div>
                 <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
-                    <button id="btn-copy-offline-link" class="btn-pill btn-pill-outline">Copy Student Link</button>
-                    <button id="btn-open-offline-dash-now" class="btn-pill btn-pill-primary">Open Grading Dashboard</button>
+                    <button id="btn-copy-offline-link" class="btn-pill btn-pill-outline" style="padding:0.4rem 1rem; font-size:0.85rem;">Copy Link</button>
                 </div>
             </div>
         `,
@@ -6628,7 +6629,7 @@ function showOfflineShareModal(assignCode, reviewerPin, meta = {}) {
         didRender: () => {
             const qrEl = document.getElementById('offline-share-qr');
             if (qrEl && typeof QRCode !== 'undefined') {
-                new QRCode(qrEl, { text: shareUrl, width: 180, height: 180 });
+                new QRCode(qrEl, { text: shareUrl, width: 136, height: 136 });
             }
             const copyBtn = document.getElementById('btn-copy-offline-link');
             if (copyBtn) {
@@ -8224,11 +8225,11 @@ async function promptOfflineTeacherLogin(prefillCode = '') {
             <div style="text-align:left; display:flex; flex-direction:column; gap:0.75rem;">
                 <div>
                     <label style="font-weight:600; display:block; margin-bottom:4px;">Assignment Code</label>
-                    <input id="swal-t-code" class="swal2-input" style="margin:0; width:100%; text-transform:uppercase;" placeholder="e.g. AB12CD" value="${escapeHtml(prefillCode)}">
+                    <input id="swal-t-code" class="swal2-input" style="margin:0; width:100%; text-transform:uppercase;" value="${escapeHtml(prefillCode)}">
                 </div>
                 <div>
                     <label style="font-weight:600; display:block; margin-bottom:4px;">Reviewer PIN</label>
-                    <input id="swal-t-pin" type="password" class="swal2-input" style="margin:0; width:100%;" placeholder="4-12 digits PIN">
+                    <input id="swal-t-pin" type="password" class="swal2-input" style="margin:0; width:100%;">
                 </div>
             </div>
         `,
@@ -8334,8 +8335,6 @@ function renderOfflineTeacherHeader() {
     const releaseBtn = document.getElementById('btn-offline-release-all');
     if (releaseBtn) {
         releaseBtn.innerText = meta.resultsReleasedAll ? 'All Results Released' : 'Release All Results';
-        releaseBtn.style.background = 'var(--success)';
-        releaseBtn.style.borderColor = 'var(--success)';
     }
 }
 
@@ -8864,12 +8863,12 @@ function renderOfflineTeacherStatsTab(container) {
     const histHtml = buckets.map((cnt, i) => {
         const wPct = Math.round((cnt / maxBucket) * 100);
         return `
-            <div style="display:grid; grid-template-columns:80px 1fr 60px; align-items:center; gap:0.6rem; margin-bottom:0.4rem; font-size:0.88rem;">
-                <div style="color:var(--text-muted);">${bucketLabels[i]}</div>
+            <div style="display:grid; grid-template-columns:80px 1fr auto; align-items:center; gap:0.6rem; margin-bottom:0.4rem; font-size:0.88rem;">
+                <div style="color:var(--text-muted); white-space:nowrap;">${bucketLabels[i]}</div>
                 <div style="background:rgba(255,255,255,0.06); border-radius:6px; height:18px; overflow:hidden;">
                     <div style="width:${wPct}%; height:100%; background:linear-gradient(90deg, #8b3dff, var(--primary));"></div>
                 </div>
-                <div style="font-weight:700;">${cnt} ${cnt === 1 ? 'student' : 'students'}</div>
+                <div style="font-weight:700; white-space:nowrap; text-align:right; min-width:85px;">${cnt} ${cnt === 1 ? 'student' : 'students'}</div>
             </div>
         `;
     }).join('');
@@ -8895,7 +8894,7 @@ function renderOfflineTeacherStatsTab(container) {
             <tr style="border-bottom:1px solid var(--glass-border);">
                 <td style="padding:0.6rem;">Q${idx + 1}</td>
                 <td style="padding:0.6rem;">${escapeHtml(q.text || '')}</td>
-                <td style="padding:0.6rem; font-weight:700; color:${accuracyPct < 50 ? 'var(--danger)' : 'var(--success)'};">${accuracyPct}% (${fullOrPositiveCount}/${attempts.length})</td>
+                <td style="padding:0.6rem; font-weight:700; color:${accuracyPct < 50 ? 'var(--danger)' : 'var(--success)'};">${accuracyPct}%</td>
                 <td style="padding:0.6rem;">${avgPts} / ${qMax}</td>
             </tr>
         `;
@@ -8943,16 +8942,16 @@ function renderOfflineTeacherStatsTab(container) {
 async function editOfflineAssignmentWindowModal() {
     const meta = offlineState.meta || {};
     const { value: updated, isConfirmed } = await Swal.fire({
-        title: 'Schedule Window & Time Limit',
+        title: 'Schedule Window',
         width: 500,
         html: `
             <div style="text-align:left; display:flex; flex-direction:column; gap:0.75rem; font-size:0.92rem;">
                 <div>
-                    <label style="font-weight:600; display:block; margin-bottom:4px;">Start Time (Leave blank = open immediately)</label>
+                    <label style="font-weight:600; display:block; margin-bottom:4px;">Start Time</label>
                     <input id="swal-edit-opens" type="datetime-local" class="swal2-input" style="margin:0; width:100%;" value="${toDatetimeLocalValue(meta.opensAt)}">
                 </div>
                 <div>
-                    <label style="font-weight:600; display:block; margin-bottom:4px;">Due Time (Close Submissions)</label>
+                    <label style="font-weight:600; display:block; margin-bottom:4px;">Due Time</label>
                     <input id="swal-edit-closes" type="datetime-local" class="swal2-input" style="margin:0; width:100%;" value="${toDatetimeLocalValue(meta.closesAt)}">
                 </div>
                 <div>
@@ -8961,7 +8960,7 @@ async function editOfflineAssignmentWindowModal() {
                 </div>
                 <label style="display:flex; align-items:center; gap:0.5rem; margin-top:0.35rem; cursor:pointer;">
                     <input type="checkbox" id="swal-edit-closed-manually" ${meta.closedManually ? 'checked' : ''}>
-                    <span>Close submissions now manually (force submit in-progress attempts)</span>
+                    <span>Close submissions now</span>
                 </label>
             </div>
         `,
@@ -9010,17 +9009,17 @@ function openOfflineJoinScreen(mode = 'assignment') {
         if (subEl) subEl.innerText = 'Enter your assignment code, student ID, and name to view your score and feedback';
         if (enterBtn) enterBtn.innerText = 'View Score & Feedback';
         if (hintEl) hintEl.innerHTML = 'Enter the <strong>Assignment Code + Student ID / Name</strong> you used to view your score, answer key, and instructor feedback.';
-        if (codeInp) codeInp.placeholder = '6-Digit Assignment Code';
-        if (idInp) idInp.placeholder = 'Student ID / Identifier';
-        if (nameInp) nameInp.placeholder = 'Full Name';
+        if (codeInp) codeInp.placeholder = '';
+        if (idInp) idInp.placeholder = '';
+        if (nameInp) nameInp.placeholder = '';
     } else {
         if (titleEl) titleEl.innerText = 'Formative Assignment';
         if (subEl) subEl.innerText = 'Start an assignment or resume your progress';
         if (enterBtn) enterBtn.innerText = 'Start Quiz';
         if (hintEl) hintEl.innerHTML = '💡 Enter <strong>Assignment Code + Student ID + Full Name</strong> to start the quiz (progress is saved automatically)';
-        if (codeInp) codeInp.placeholder = '6-Digit Assignment Code';
-        if (idInp) idInp.placeholder = 'Student ID / Identifier (for viewing results later)';
-        if (nameInp) nameInp.placeholder = 'Full Name';
+        if (codeInp) codeInp.placeholder = '';
+        if (idInp) idInp.placeholder = '';
+        if (nameInp) nameInp.placeholder = '';
     }
 
     switchScreen('offlineJoin');
