@@ -7971,10 +7971,7 @@ function renderOfflineReviewAllQuestions() {
             keyHtml = formatCorrectAnswerKeyHtml(q, renderAnswerPart);
         }
 
-        let aiHtml = '';
-        if (showKey && q.type === 'typing' && Array.isArray(g.aiConcepts) && g.aiConcepts.length > 0) {
-            aiHtml = renderGradingBreakdownHtml(q, g, ansRawStr, { breakdown, isStudentView: true });
-        }
+        const aiHtml = '';
 
         let commentHtml = '';
         if (released && g.comment && String(g.comment).trim()) {
@@ -8556,9 +8553,7 @@ async function openStudentGradingScreen(studentId) {
                 ).join('') + `</div>`;
         }
 
-        const aiConceptHtml = q.type === 'typing'
-            ? renderGradingBreakdownHtml(q, g, ansStr, { breakdown, isStudentView: false })
-            : '';
+        const aiConceptHtml = '';
 
         const hasMedia = Boolean(mediaHtml);
         feedHtml += `
