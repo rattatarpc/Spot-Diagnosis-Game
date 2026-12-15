@@ -8268,6 +8268,7 @@ async function openOfflineTeacherDashboard(assignCode, reviewerPin) {
     if (authTier !== 'admin') applyAuthTierUI('admin');
     role = 'host';
     document.body.setAttribute('data-role', 'host');
+    offlineState.teacherReturnScreen = screens.dashboard?.classList.contains('active') ? 'dashboard' : 'role';
     offlineState.assignCode = code;
     offlineState.reviewerPin = reviewerPin;
     offlineState.meta = meta;
@@ -9152,6 +9153,16 @@ document.getElementById('offline-grade-sidebar-backdrop')?.addEventListener('cli
 document.getElementById('btn-save-grade-screen')?.addEventListener('click', saveCurrentStudentGrading);
 document.getElementById('btn-save-grade-top')?.addEventListener('click', saveCurrentStudentGrading);
 document.getElementById('btn-save-grade-mobile')?.addEventListener('click', saveCurrentStudentGrading);
+
+document.getElementById('btn-offline-teacher-back')?.addEventListener('click', () => {
+    sessionStorage.removeItem('spotDiagnosis_activeOfflineSession');
+    if (offlineState.attemptsListenerRef) {
+        offlineState.attemptsListenerRef.off();
+        offlineState.attemptsListenerRef = null;
+    }
+    const targetScreen = offlineState.teacherReturnScreen === 'dashboard' ? 'dashboard' : 'role';
+    switchScreen(targetScreen);
+});
 
 document.getElementById('btn-cancel-grade-screen')?.addEventListener('click', () => {
     switchScreen('offlineTeacher');
