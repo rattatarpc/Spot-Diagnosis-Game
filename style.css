@@ -823,7 +823,7 @@ body.light-theme .btn-secondary {
     display: inline-block;
 }
 .btn-back-floating-wrapper {
-    text-align: left;
+    text-align: center;
     width: 100%;
 }
 body.light-theme .btn-back-floating {
@@ -6100,16 +6100,44 @@ body.light-theme .quiz-glass-card .btn-create-offline {
     border-color: #8B5CF6 !important;
 }
 
-/* Compact back button at bottom */
-#dashboard-screen .back-to-role {
+/* Unified bottom-center Back button sizing across standard screens */
+#dashboard-screen .back-to-role,
+#lobby-screen #btn-lobby-back,
+#offline-teacher-screen #btn-offline-teacher-back,
+#results-scoreboard-view #btn-scoreboard-back,
+#review-screen #btn-review-back-to-podium,
+#feedback-screen #btn-back-to-review {
     width: auto !important;
-    display: inline-block !important;
-    padding: 0.35rem 1.25rem !important;
-    font-size: 0.85rem !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    border-radius: 6px !important;
+    min-width: 110px !important;
+    padding: 0.45rem 1.5rem !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 8px !important;
+    line-height: 1 !important;
+}
+
+#dashboard-screen .back-to-role,
+#lobby-screen #btn-lobby-back,
+#offline-teacher-screen #btn-offline-teacher-back,
+#results-scoreboard-view #btn-scoreboard-back {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     margin: 0.5rem auto 0 !important;
+}
+
+#review-screen #btn-review-back-to-podium {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+}
+
+#feedback-screen #btn-back-to-review[style*="display: none"],
+#feedback-screen #btn-back-to-review[style*="display:none"] {
+    display: none !important;
 }
 
 /* =====================================================================
