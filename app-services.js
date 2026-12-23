@@ -530,6 +530,53 @@ const AppServices = (() => {
         };
     }
 
+    const RTDB_MEDIA_CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB per chunk (well under Firebase RTDB 10 MB string & 16 MB write limits)
+
+    function packQuestionForRtdb(question, chunkSize = RTDB_MEDIA_CHUNK_SIZE) {
+        if (!question || typeof question !== 'object') return question;
+        const clone = JSON.parse(JSON.stringify(question));
+        const limit = Number.isFinite(chunkSize) && chunkSize > 0 ? chunkSize : RTDB_MEDIA_CHUNK_SIZE;
+        if (typeof clone.imageUrl === 'string' && clone.imageUrl.length > limit) {
+            const chunks = [];
+            for (let offset = 0; offset < clone.imageUrl.length; offset += limit) {
+                chunks.push(clone.imageUrl.slice(offset, offset + limit));
+            }
+            clone.imageUrl = '';
+            clone.imageUrlChunks = chunks;
+        }
+        return clone;
+    }
+
+    function unpackQuestionFromRtdb(question) {
+        if (!question || typeof question !== 'object') return question;
+        if (!question.imageUrl && question.imageUrlChunks) {
+            const rawChunks = question.imageUrlChunks;
+            let ordered = [];
+            if (Array.isArray(rawChunks)) {
+                ordered = rawChunks;
+            } else if (typeof rawChunks === 'object') {
+                ordered = Object.keys(rawChunks)
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(k => rawChunks[k]);
+            }
+            if (ordered.length > 0) {
+                question.imageUrl = ordered.join('');
+            }
+            delete question.imageUrlChunks;
+        }
+        return question;
+    }
+
+    function unpackQuizFromRtdb(quizData) {
+        if (!quizData) return [];
+        const list = Array.isArray(quizData)
+            ? quizData
+            : Object.keys(quizData)
+                .sort((a, b) => Number(a) - Number(b))
+                .map(k => quizData[k]);
+        return list.map(q => unpackQuestionFromRtdb(q));
+    }
+
     function verifyAdminCredentials(username, password) {
         const u = String(username ?? '').trim().toLowerCase();
         const p = String(password ?? '');
@@ -557,7 +604,11 @@ const AppServices = (() => {
         downloadOfflineAttemptsCsv,
         verifyAdminCredentials,
         summarizeGradingReason,
-        buildConceptBreakdownItems
+        buildConceptBreakdownItems,
+        RTDB_MEDIA_CHUNK_SIZE,
+        packQuestionForRtdb,
+        unpackQuestionFromRtdb,
+        unpackQuizFromRtdb
     };
 })();
 

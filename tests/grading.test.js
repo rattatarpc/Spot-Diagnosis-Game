@@ -13,7 +13,10 @@ const {
     verifyAdminCredentials,
     findMatchingOfflineAttempt,
     summarizeGradingReason,
-    buildConceptBreakdownItems
+    buildConceptBreakdownItems,
+    packQuestionForRtdb,
+    unpackQuestionFromRtdb,
+    unpackQuizFromRtdb
 } = require('../app-services.js');
 
 test('Levenshtein distance handles exact and typo matches', () => {
@@ -225,4 +228,42 @@ test('buildConceptBreakdownItems extracts matched student phrases even from lega
     assert.equal(localRes.fullCount, 1);
     assert.equal(localRes.noneCount, 2);
     assert.equal(localRes.items[1].matched, 'horseshoe crab');
+});
+
+test('packQuestionForRtdb and unpackQuizFromRtdb split and reassemble oversized base64 media', () => {
+    const bigMedia = 'data:video/mp4;base64,' + 'A'.repeat(12 * 1024 * 1024); // > 10 MB RTDB limit
+    const qSmall = { text: 'Q1', imageUrl: 'https://example.com/a.jpg', mediaType: 'image' };
+    const qBig = { text: 'Q4', imageUrl: bigMedia, mediaType: 'video' };
+
+    const packedSmall = packQuestionForRtdb(qSmall);
+    assert.equal(packedSmall.imageUrl, qSmall.imageUrl);
+    assert.equal(packedSmall.imageUrlChunks, undefined);
+
+    const packedBig = packQuestionForRtdb(qBig);
+    assert.equal(packedBig.imageUrl, '');
+    assert.ok(Array.isArray(packedBig.imageUrlChunks));
+    assert.equal(packedBig.imageUrlChunks.length, 4);
+    packedBig.imageUrlChunks.forEach(chunk => {
+        assert.ok(Buffer.byteLength(chunk, 'utf8') <= 4 * 1024 * 1024);
+    });
+
+    // Simulate Firebase RTDB returning numeric-keyed objects for quiz & chunks
+    const rtdbQuizObj = {
+        '0': packedSmall,
+        '1': {
+            ...packedBig,
+            imageUrlChunks: {
+                '2': packedBig.imageUrlChunks[2],
+                '0': packedBig.imageUrlChunks[0],
+                '3': packedBig.imageUrlChunks[3],
+                '1': packedBig.imageUrlChunks[1]
+            }
+        }
+    };
+
+    const unpacked = unpackQuizFromRtdb(rtdbQuizObj);
+    assert.equal(unpacked.length, 2);
+    assert.equal(unpacked[0].imageUrl, qSmall.imageUrl);
+    assert.equal(unpacked[1].imageUrl, bigMedia);
+    assert.equal(unpacked[1].imageUrlChunks, undefined);
 });

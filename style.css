@@ -6666,30 +6666,31 @@ body[data-role="host"] #lobby-screen .qrcode-container {
 
 /* 2. Score Announcement & Feedback (Single Screen Ergonomics for Student & Host) */
 #feedback-screen.active {
-    height: 100vh !important;
-    max-height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
     min-height: 0 !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
     align-items: center !important;
-    padding: 2.2rem 0.75rem 0.5rem !important;
+    padding: 3.9rem 0.75rem 0.75rem !important;
     box-sizing: border-box !important;
 }
 
 /* Default / Student Feedback Container (Single Screen Fit on Mobile) */
 #feedback-screen .glass-container {
     max-width: 440px !important;
-    width: 92% !important;
-    max-height: calc(100vh - 2.8rem) !important;
-    padding: 0.75rem 1rem !important;
+    width: 94% !important;
+    max-height: calc(100dvh - 4.7rem) !important;
+    padding: 0.9rem 0.95rem !important;
     margin: auto !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
     box-sizing: border-box !important;
     border-radius: 16px !important;
 }
@@ -6930,12 +6931,14 @@ body[data-role="student"] #quiz-screen .quiz-progress {
 }
 
 #feedback-title {
-    font-size: clamp(1.05rem, 4.6vw, 1.45rem) !important;
-    margin: 0 0 0.25rem 0 !important;
+    font-size: clamp(0.95rem, 4.1vw, 1.38rem) !important;
+    margin: 0 0 0.2rem 0 !important;
     font-weight: 800 !important;
     line-height: 1.25 !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
+    max-width: 100% !important;
     text-align: center !important;
+    flex-shrink: 0 !important;
 }
 
 #feedback-title.feedback-title-animate-correct {
@@ -6990,6 +6993,7 @@ body[data-role="student"] #quiz-screen .quiz-progress {
     margin: 0 0 0.25rem 0 !important;
     font-weight: 800 !important;
     animation: none !important;
+    flex-shrink: 0 !important;
 }
 
 .feedback-rank-pill {
@@ -6997,18 +7001,20 @@ body[data-role="student"] #quiz-screen .quiz-progress {
     align-items: center !important;
     justify-content: center !important;
     gap: 0.45rem !important;
-    margin: 0.4rem auto 0.55rem !important;
-    padding: 0.45rem 1.65rem !important;
+    margin: 0.35rem auto 0.45rem !important;
+    padding: 0.42rem 1.55rem !important;
     background: linear-gradient(135deg, #1E3A8A, #2563EB) !important;
     border: 2px solid rgba(255, 255, 255, 0.28) !important;
     border-radius: 9999px !important;
-    font-size: 1.38rem !important;
+    font-size: 1.28rem !important;
     font-weight: 800 !important;
+    line-height: 1.25 !important;
     letter-spacing: 0.02em !important;
     color: #FFFFFF !important;
     box-shadow: 0 8px 20px -4px rgba(30, 58, 138, 0.38) !important;
     position: relative !important;
     overflow: hidden !important;
+    flex-shrink: 0 !important;
 }
 
 body[data-role="host"] #feedback-rank-pill,
@@ -7106,8 +7112,31 @@ body[data-role="student"] #feedback-chart .feedback-chart-bars-wrap {
 }
 
 body[data-role="student"] #feedback-chart .saq-answer-key-card {
-    padding: 0.85rem 1rem !important;
-    margin: 0.35rem auto 0.5rem !important;
+    padding: 0.75rem 0.8rem !important;
+    margin: 0.25rem auto 0.4rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+body[data-role="student"] #feedback-chart .saq-answer-key-row {
+    padding: 0.55rem 0.7rem !important;
+    gap: 0.5rem !important;
+}
+
+body[data-role="student"] #feedback-chart .saq-answer-key-text {
+    font-size: 0.88rem !important;
+    line-height: 1.35 !important;
+}
+
+body[data-role="student"] #feedback-chart .saq-answer-key-pts {
+    font-size: 0.78rem !important;
+    padding: 2px 8px !important;
+}
+
+#feedback-your-answer,
+#student-ai-reason-container {
+    flex-shrink: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

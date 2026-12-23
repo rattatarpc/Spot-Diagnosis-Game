@@ -44,6 +44,25 @@ try {
 /* =====================================================================
    GLOBAL STATE & DOM ELEMENTS
 ===================================================================== */
+async function writeQuizToRtdb(quizRef, quizArray) {
+    const items = Array.isArray(quizArray) ? quizArray : [];
+    await quizRef.remove();
+    for (let i = 0; i < items.length; i++) {
+        const packed = AppServices.packQuestionForRtdb(items[i]);
+        if (packed && Array.isArray(packed.imageUrlChunks) && packed.imageUrlChunks.length > 0) {
+            const chunks = packed.imageUrlChunks;
+            const baseQuestion = Object.assign({}, packed);
+            delete baseQuestion.imageUrlChunks;
+            await quizRef.child(String(i)).set(baseQuestion);
+            for (let c = 0; c < chunks.length; c++) {
+                await quizRef.child(`${i}/imageUrlChunks/${c}`).set(chunks[c]);
+            }
+        } else {
+            await quizRef.child(String(i)).set(packed);
+        }
+    }
+}
+
 let role = null; // 'host' or 'student'
 let roomCode = null;
 let playerName = null;
@@ -1863,7 +1882,7 @@ async function migrateOldCloudQuizzes() {
                         library.push({
                             id: Date.now().toString() + Math.random(),
                             title: `Cloud Save: ${code}`,
-                            questions: qSnap.val()
+                            questions: AppServices.unpackQuizFromRtdb(qSnap.val())
                         });
                         importedCount++;
                     }
@@ -2040,7 +2059,7 @@ async function renderDashboard() {
             if (result.isConfirmed && result.value) {
                 const code = result.value.trim();
                 try {
-                    await db.ref(`quizzes/${code}`).set(quiz.questions);
+                    await writeQuizToRtdb(db.ref(`quizzes/${code}`), quiz.questions);
                     Swal.fire({
                         title: 'Success!',
                         html: `Quiz uploaded! Share this code with others:<br><br><strong style="font-size:1.5rem; color:var(--primary);">${code}</strong><br><br><button id="btn-copy-code" class="btn-pill btn-pill-outline" style="font-size:0.9rem;">Copy Code</button>`,
@@ -2203,7 +2222,7 @@ document.getElementById('btn-dashboard-download').addEventListener('click', asyn
         try {
             const snap = await db.ref(`quizzes/${code}`).get();
             if (snap.exists()) {
-                const questions = snap.val();
+                const questions = AppServices.unpackQuizFromRtdb(snap.val());
                 const library = await getLocalQuizzes();
                 library.push({
                     id: Date.now().toString(),
@@ -3899,12 +3918,13 @@ document.getElementById('btn-host-quiz').addEventListener('click', async () => {
     // BUGFIX: Always reset local question index when starting a new game session
     currentQuestionIndex = 0;
 
-    await db.ref(`rooms/${roomCode}`).set({
+    const liveRoomRef = db.ref(`rooms/${roomCode}`);
+    await liveRoomRef.set({
         gameState: 'lobby',
-        quizData: customQuizData,
         currentQuestionIndex: 0,
         quizTitle: quizTitle
     });
+    await writeQuizToRtdb(liveRoomRef.child('quizData'), customQuizData);
 
     db.ref(`rooms/${roomCode}/players`).on('value', (snapshot) => {
         const players = snapshot.val() || {};
@@ -4112,6 +4132,9 @@ if (urlParams.has('room')) {
    SHARED RENDER HELPERS
 ===================================================================== */
 function renderMediaCommon(q, prefix, autoplay = false) {
+    if (q && typeof AppServices !== 'undefined' && typeof AppServices.unpackQuestionFromRtdb === 'function') {
+        AppServices.unpackQuestionFromRtdb(q);
+    }
     const mediaContainer = document.getElementById(prefix === 'ekg' ? 'media-container' : `${prefix}-media-container`);
     const imagesEl = document.getElementById(`${prefix}-images`);
     const imgEl = document.getElementById(`${prefix}-image`);
@@ -6088,7 +6111,7 @@ async function renderReviewList() {
     if (customQuizData.length === 0 && roomCode && db) {
         const snap = await db.ref(`rooms/${roomCode}/quizData`).get();
         if (snap.exists()) {
-            customQuizData = snap.val();
+            customQuizData = AppServices.unpackQuizFromRtdb(snap.val());
         }
     }
 
@@ -6162,7 +6185,7 @@ function showReviewDetail(idx) {
         // Safe check for quick refreshes or late joins
         db.ref(`rooms/${roomCode}/quizData`).get().then(snap => {
             if (snap.exists()) {
-                customQuizData = snap.val();
+                customQuizData = AppServices.unpackQuizFromRtdb(snap.val());
                 populateReviewDetail(idx);
             }
         });
@@ -6643,10 +6666,9 @@ async function openCreateOfflineAssignmentModal(quiz) {
             createdAt: Date.now()
         };
 
-        await db.ref(`rooms/offline_${assignCode}`).set({
-            meta,
-            quiz: quizSnapshot
-        });
+        const offlineRoomRef = db.ref(`rooms/offline_${assignCode}`);
+        await offlineRoomRef.set({ meta });
+        await writeQuizToRtdb(offlineRoomRef.child('quiz'), quizSnapshot);
 
         await saveTeacherAssignmentLocal({
             assignCode,
@@ -6832,7 +6854,7 @@ async function enterOfflineAssignment() {
         }
 
         const meta = assignData.meta || {};
-        const quiz = Array.isArray(assignData.quiz) ? assignData.quiz : Object.values(assignData.quiz || {});
+        const quiz = AppServices.unpackQuizFromRtdb(assignData.quiz);
         const matched = AppServices.findMatchingOfflineAttempt(assignData.attempts || {}, rawStudentId, studentName, true);
 
         let studentId = matched
@@ -8332,7 +8354,7 @@ async function openOfflineTeacherDashboard(assignCode, reviewerPin) {
     offlineState.assignCode = code;
     offlineState.reviewerPin = reviewerPin;
     offlineState.meta = meta;
-    offlineState.quiz = Array.isArray(data.quiz) ? data.quiz : Object.values(data.quiz || {});
+    offlineState.quiz = AppServices.unpackQuizFromRtdb(data.quiz);
     offlineState.attemptsMap = data.attempts || {};
     offlineState.activeTeacherTab = 'students';
 
