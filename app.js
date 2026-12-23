@@ -2384,6 +2384,7 @@ document.getElementById('maker-add-media-toggle').addEventListener('change', fun
     if (!this.checked) {
         document.getElementById('maker-img-url').value = '';
         document.getElementById('maker-img-file').value = '';
+        makerUploadedMediaDataUrl = '';
         document.getElementById('maker-media-container').style.display = 'none';
         document.getElementById('btn-change-media').innerText = 'Add Media';
         saveActiveQuestion(); // Clear the saved media as well
@@ -2392,20 +2393,23 @@ document.getElementById('maker-add-media-toggle').addEventListener('change', fun
 
 document.getElementById('maker-img-file').addEventListener('change', async function() {
     if (this.files.length > 0) {
-        await saveActiveQuestion(); // This will process the file, update the URL, and display the preview
-        Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: 'success',
-            title: 'Media Added',
-            showConfirmButton: false,
-            timer: 1500
-        });
+        const res = await saveActiveQuestion(); // This will process the file, update the preview, and save
+        if (res && res.mediaSaved) {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Media Added',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
     }
 });
 
 document.getElementById('maker-img-url').addEventListener('input', async function() {
-    if (this.value) {
+    if (this.value.trim()) {
+        makerUploadedMediaDataUrl = '';
         await saveActiveQuestion();
     }
 });
@@ -2727,15 +2731,19 @@ if (btnAddMaOption) {
 
 /* --- Media type auto-detection (as a default, user can override) --- */
 const mediaTypeSelect = document.getElementById('maker-media-type');
+let makerUploadedMediaDataUrl = '';
 function detectMediaType(url, file) {
-    const name = (file && file.name) || (url || '');
-    const lower = name.toLowerCase();
-    if (file && file.type) {
-        if (file.type.startsWith('video/')) return 'video';
-        if (file.type.startsWith('image/')) return 'image';
+    if (file) {
+        if (file.type && file.type.startsWith('video/')) return 'video';
+        if (file.type && file.type.startsWith('image/')) return 'image';
+        const fName = (file.name || '').toLowerCase();
+        if (/\.(mp4|webm|mov|avi|mkv|m4v|ogv)$/.test(fName)) return 'video';
     }
-    if (/\.(mp4|webm|mov|avi|mkv)(\?|$)/.test(lower)) return 'video';
-    if (/youtube\.com|youtu\.be/.test(lower)) return 'video';
+    const lowerUrl = (url || '').trim().toLowerCase();
+    if (lowerUrl.startsWith('data:video/')) return 'video';
+    if (lowerUrl.startsWith('data:image/')) return 'image';
+    if (/\.(mp4|webm|mov|avi|mkv|m4v|ogv)(\?|$)/.test(lowerUrl)) return 'video';
+    if (/youtube\.com|youtu\.be/.test(lowerUrl)) return 'video';
     return 'image';
 }
 const makerImgUrlInput = document.getElementById('maker-img-url');
@@ -2743,7 +2751,8 @@ const makerImgFileInput = document.getElementById('maker-img-file');
 let mediaTypeTouched = false;
 function syncMediaType() {    // Only auto-detect until the user picks a type themselves.
     if (mediaTypeTouched || !mediaTypeSelect) return;
-    mediaTypeSelect.value = detectMediaType(makerImgUrlInput ? makerImgUrlInput.value : '', makerImgFileInput && makerImgFileInput.files[0]);
+    const effectiveUrl = (makerImgUrlInput && makerImgUrlInput.value.trim()) || makerUploadedMediaDataUrl;
+    mediaTypeSelect.value = detectMediaType(effectiveUrl, makerImgFileInput && makerImgFileInput.files[0]);
 }
 if (makerImgUrlInput) makerImgUrlInput.addEventListener('input', syncMediaType);
 if (makerImgFileInput) makerImgFileInput.addEventListener('change', syncMediaType);
@@ -2881,7 +2890,13 @@ window.editQuestion = (index) => {
     document.getElementById('maker-free-point').checked = q.freePoint;
     document.getElementById('maker-media-type').value = q.mediaType || 'image';
     mediaTypeTouched = false;
-    document.getElementById('maker-img-url').value = (Array.isArray(q.imageUrls) && q.imageUrls.length > 1 ? q.imageUrls.join('\n') : (q.imageUrl || ""));
+    if (typeof q.imageUrl === 'string' && q.imageUrl.startsWith('data:')) {
+        makerUploadedMediaDataUrl = q.imageUrl;
+        document.getElementById('maker-img-url').value = '';
+    } else {
+        makerUploadedMediaDataUrl = '';
+        document.getElementById('maker-img-url').value = (Array.isArray(q.imageUrls) && q.imageUrls.length > 1 ? q.imageUrls.join('\n') : (q.imageUrl || ""));
+    }
     const hasMedia = (Array.isArray(q.imageUrls) && q.imageUrls.length > 0) || !!q.imageUrl;
     document.getElementById('maker-add-media-toggle').checked = hasMedia;
     document.getElementById('maker-media-fields').style.display = hasMedia ? 'none' : 'none'; // Don't show URL fields if they already added media, just show the preview
@@ -3103,6 +3118,7 @@ function resetMakerForm(defaultType = 'question') {
     document.getElementById('maker-info-text').value = '';
     document.getElementById('maker-img-file').value = '';
     document.getElementById('maker-img-url').value = '';
+    makerUploadedMediaDataUrl = '';
     document.getElementById('maker-media-container').style.display = "none";
     document.getElementById('maker-add-media-toggle').checked = false;
     document.getElementById('maker-media-fields').style.display = 'none';
@@ -3179,76 +3195,111 @@ window.saveActiveQuestion = async () => {
         syncMediaType();
         let mediaType = document.getElementById('maker-media-type').value;
 
-        let imageUrl = document.getElementById('maker-img-url').value;
+        const urlField = document.getElementById('maker-img-url');
         const fileInput = document.getElementById('maker-img-file');
+        let uploadedNewFile = false;
 
         if (fileInput.files.length > 0) {
             const file = fileInput.files[0];
 
-            // Always auto-detect media type from actual file MIME type — most reliable source
-            if (file.type.startsWith('video/')) {
-                mediaType = 'video';
-                document.getElementById('maker-media-type').value = 'video';
-            } else if (file.type.startsWith('image/')) {
-                mediaType = 'image';
-                document.getElementById('maker-media-type').value = 'image';
-            }
+            // Always auto-detect media type from actual file MIME type or extension
+            const detectedFromFile = detectMediaType('', file);
+            mediaType = detectedFromFile;
+            document.getElementById('maker-media-type').value = mediaType;
 
             if (mediaType === 'video') {
-                if (file.size > 5 * 1024 * 1024) {
-                    throw new Error("Video file is too large! Please keep videos under 5MB or upload to YouTube and paste the link.");
+                const maxVideoBytes = 10 * 1024 * 1024;
+                if (file.size > maxVideoBytes) {
+                    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+                    fileInput.value = '';
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ไฟล์วิดีโอใหญ่เกินไป',
+                        text: `ไฟล์มีขนาด ${sizeMB} MB (รองรับสูงสุด 10 MB) กรุณาย่อขนาดวิดีโอ หรืออัปโหลดลง YouTube แล้ววางลิงก์แทนครับ`
+                    });
+                    return { ok: false, mediaError: true };
                 }
                 if (file.type.includes('quicktime') || file.name.toLowerCase().endsWith('.mov')) {
-                    throw new Error("Apple .mov videos are not supported by most browsers! Please convert to mp4 or upload to YouTube and paste the link instead.");
+                    fileInput.value = '';
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ไม่รองรับไฟล์ .mov',
+                        text: 'เบราว์เซอร์ส่วนใหญ่ไม่รองรับวิดีโอ .mov กรุณาแปลงเป็น .mp4 หรืออัปโหลดลง YouTube แล้ววางลิงก์แทนครับ'
+                    });
+                    return { ok: false, mediaError: true };
                 }
             }
 
-            imageUrl = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    if (mediaType === 'image') {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            const MAX_WIDTH = 1200;
-                            const MAX_HEIGHT = 1200;
-                            let width = img.width;
-                            let height = img.height;
-                            if (width > height) {
-                                if (width > MAX_WIDTH) {
-                                    height *= MAX_WIDTH / width;
-                                    width = MAX_WIDTH;
+            let uploadedDataUrl = '';
+            try {
+                uploadedDataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        if (mediaType === 'image') {
+                            const img = new Image();
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                const MAX_WIDTH = 1200;
+                                const MAX_HEIGHT = 1200;
+                                let width = img.width;
+                                let height = img.height;
+                                if (width > height) {
+                                    if (width > MAX_WIDTH) {
+                                        height *= MAX_WIDTH / width;
+                                        width = MAX_WIDTH;
+                                    }
+                                } else {
+                                    if (height > MAX_HEIGHT) {
+                                        width *= MAX_HEIGHT / height;
+                                        height = MAX_HEIGHT;
+                                    }
                                 }
-                            } else {
-                                if (height > MAX_HEIGHT) {
-                                    width *= MAX_HEIGHT / height;
-                                    height = MAX_HEIGHT;
+                                canvas.width = width;
+                                canvas.height = height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, width, height);
+                                resolve(canvas.toDataURL('image/jpeg', 0.7));
+                            };
+                            img.onerror = () => reject(new Error("Failed to process image"));
+                            img.src = e.target.result;
+                        } else {
+                            let dataUrl = e.target.result;
+                            // Ensure MP4/video files with missing/generic MIME type get proper data:video/mp4 prefix
+                            if (typeof dataUrl === 'string' && !dataUrl.startsWith('data:video/')) {
+                                const commaIdx = dataUrl.indexOf(',');
+                                if (commaIdx > -1) {
+                                    const ext = (file.name || '').toLowerCase().endsWith('.webm') ? 'webm' : 'mp4';
+                                    dataUrl = `data:video/${ext};base64,` + dataUrl.slice(commaIdx + 1);
                                 }
                             }
-                            canvas.width = width;
-                            canvas.height = height;
-                            const ctx = canvas.getContext('2d');
-                            ctx.drawImage(img, 0, 0, width, height);
-                            resolve(canvas.toDataURL('image/jpeg', 0.7));
-                        };
-                        img.onerror = () => reject(new Error("Failed to process image"));
-                        img.src = e.target.result;
-                    } else {
-                        resolve(e.target.result);
-                    }
-                };
-                reader.onerror = (e) => reject(new Error("Failed to read file"));
-                reader.readAsDataURL(file);
-            });
+                            resolve(dataUrl);
+                        }
+                    };
+                    reader.onerror = () => reject(new Error("Failed to read file"));
+                    reader.readAsDataURL(file);
+                });
+            } catch (readErr) {
+                fileInput.value = '';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'อัปโหลดไฟล์ไม่สำเร็จ',
+                    text: readErr.message || 'ไม่สามารถอ่านไฟล์นี้ได้ กรุณาลองใหม่อีกครั้ง'
+                });
+                return { ok: false, mediaError: true };
+            }
 
-            // Clear the file input so it doesn't get re-processed
+            // Store full Data URL in memory (avoids browser 512KB <input> value truncation on MP4 files)
+            makerUploadedMediaDataUrl = uploadedDataUrl;
+            uploadedNewFile = true;
             fileInput.value = '';
-            document.getElementById('maker-img-url').value = imageUrl;
+            urlField.value = '';
         }
 
         // Update the live preview immediately on save
-        const urlField = document.getElementById('maker-img-url');
-        const parsedUrls = urlField.value.split('\n').map(u => u.trim()).filter(Boolean);
+        const rawUrlText = (urlField.value || '').trim();
+        const parsedUrls = rawUrlText
+            ? rawUrlText.split('\n').map(u => u.trim()).filter(Boolean)
+            : (makerUploadedMediaDataUrl ? [makerUploadedMediaDataUrl] : []);
         renderMediaCommon({ imageUrl: (parsedUrls[0] || ''), imageUrls: parsedUrls.length > 1 ? parsedUrls : undefined, mediaType: mediaType }, 'maker', false);
 
         if (parsedUrls.length > 0) {
@@ -3273,7 +3324,14 @@ window.saveActiveQuestion = async () => {
         }
 
         // Require question text for full save (not media-only auto-save)
-        if (!text) throw new Error("Question text is required");
+        if (!text) {
+            if (uploadedNewFile) {
+                markMakerDirty();
+                validateMakerForm();
+                return { ok: true, mediaSaved: true };
+            }
+            throw new Error("Question text is required");
+        }
 
         let q = { type, text, context, imageUrl: parsedUrls[0] || '', mediaType, timer, freePoint };
 
@@ -3392,11 +3450,13 @@ window.saveActiveQuestion = async () => {
 
         hideMakerError();
         markMakerSaved();
+        return { ok: true, mediaSaved: uploadedNewFile };
     } catch (err) {
         // Silent catch for auto-save
         console.warn("Auto-save validation:", err.message);
         markMakerDirty();
         validateMakerForm();
+        return { ok: false, mediaSaved: false };
     }
 };
 
@@ -3431,6 +3491,7 @@ function scheduleMakerAutosave() {
     }, 700);
 }
 document.querySelectorAll('#maker-form-container input, #maker-form-container textarea, #maker-form-container select').forEach(el => {
+    if (el.id === 'maker-img-file') return; // Handled directly by its own change listener
     el.addEventListener('input', scheduleMakerAutosave);
     el.addEventListener('change', scheduleMakerAutosave);
 });
@@ -4178,6 +4239,7 @@ function renderMediaCommon(q, prefix, autoplay = false) {
         } else if (vidEl) {
             vidEl.style.display = (prefix === 'ekg' || prefix === 'maker') ? 'block' : 'inline-block';
             vidEl.src = single;
+            vidEl.load();
             const p = autoplay ? vidEl.play() : null;
             if (autoplay && p && p.catch) p.catch(() => {});
             vidEl.onerror = () => {
@@ -5071,9 +5133,9 @@ async function renderFeedbackChart(containerId, q, currentQuestionIndex) {
                 keysHtml = keys.map(k => {
                     const normPts = Math.round(((k.points || 10) / rawTotal) * 100);
                     return `
-                    <div style="display:flex; justify-content:space-between; align-items:center; background:var(--glass-bg, #ffffff); border:1.5px solid var(--glass-border); border-radius:10px; padding:0.85rem 1.25rem; white-space:nowrap; gap:1rem;">
-                        <span style="font-weight:700; color:var(--text-main); font-size:1.02rem;">${escapeHtml(k.text)}</span>
-                        <span style="font-weight:800; color:var(--success); font-size:0.92rem; background:rgba(16,185,129,0.12); padding:3px 12px; border-radius:6px; flex-shrink:0;">+${normPts} pts</span>
+                    <div class="saq-answer-key-row" style="display:flex; justify-content:space-between; align-items:center; background:var(--glass-bg, #ffffff); border:1.5px solid var(--glass-border); border-radius:10px; padding:0.75rem 1rem; gap:0.75rem; width:100%; box-sizing:border-box;">
+                        <span class="saq-answer-key-text" style="font-weight:700; color:var(--text-main); font-size:0.98rem; flex:1 1 auto; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:break-word; line-height:1.35; text-align:left;">${escapeHtml(k.text)}</span>
+                        <span class="saq-answer-key-pts" style="font-weight:800; color:var(--success); font-size:0.88rem; background:rgba(16,185,129,0.12); padding:3px 10px; border-radius:6px; flex-shrink:0; white-space:nowrap;">+${normPts} pts</span>
                     </div>
                 `;
                 }).join('');

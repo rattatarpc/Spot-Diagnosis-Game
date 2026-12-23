@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spot Diagnosis - Get into Your Playground</title>
-    <link rel="stylesheet" href="style.css?v=35">
+    <link rel="stylesheet" href="style.css?v=36">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -391,7 +391,7 @@
                                         </div>
                                         <input type="url" id="maker-img-url" placeholder="Paste image URL (one per line for multiple images)" style="width:100%; padding:10px; margin-top:10px; border-radius:4px; border:1px solid var(--glass-border); background:var(--input-bg); color:var(--text-main); box-sizing:border-box;">
                                         <div style="font-size:0.9rem; text-align:center; margin:10px 0; color:var(--text-muted);">OR</div>
-                                        <input type="file" id="maker-img-file" accept="image/*,video/*" style="width:100%; font-size:0.9rem; color:var(--text-main);">
+                                        <input type="file" id="maker-img-file" accept="image/*,video/mp4,video/webm,video/*,.mp4,.webm" style="width:100%; font-size:0.9rem; color:var(--text-main);">
                                     </div>
                                     <button class="btn-secondary" id="btn-change-media" onclick="document.getElementById('maker-add-media-toggle').click();" style="display:block; padding: 10px; font-size: 0.9rem; border-radius: 8px; color: var(--text-main);">📸 Add Media</button>
                                 </div>
@@ -1354,6 +1354,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
     <script src="app-services.js?v=9"></script>
-    <script src="app.js?v=58"></script>
+    <script src="app.js?v=60"></script>
 </body>
 </html>
