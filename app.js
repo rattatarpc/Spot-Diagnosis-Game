@@ -1953,14 +1953,21 @@ async function renderDashboard() {
             }
         }
 
-        const formativeBadgeHtml = matchedAssign ? `
+        const isAssignClosed = Boolean(matchedAssign?.closedManually) || (matchedAssign?.closesAt && Number(matchedAssign.closesAt) <= Date.now());
+        const formativeBadgeHtml = matchedAssign ? (isAssignClosed ? `
+            <div style="margin-top: 6px;">
+                <span class="badge-formative-note" style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; padding:3px 10px; border-radius:6px; background:rgba(220, 38, 38, 0.10); color:#dc2626; border:1px solid rgba(220, 38, 38, 0.35); font-weight:600;">
+                    Formative Closed: <strong>${escapeHtml(matchedAssign.assignCode)}</strong>
+                </span>
+            </div>
+        ` : `
             <div style="margin-top: 6px;">
                 <span class="badge-formative-note" style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; padding:3px 10px; border-radius:6px; background:rgba(139, 61, 255, 0.12); color:#8b3dff; border:1px solid rgba(139, 61, 255, 0.35); font-weight:600;">
                     Formative Active: <strong>${escapeHtml(matchedAssign.assignCode)}</strong>
                     <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(Due: ${formatDateTimeEn(matchedAssign.closesAt)})</span>
                 </span>
             </div>
-        ` : '';
+        `) : '';
 
         div.innerHTML = `
             <div style="display:flex; align-items:center;">
@@ -6929,8 +6936,10 @@ async function enterOfflineAssignment() {
                 return;
             }
             return Swal.fire(
-                '🔒 Submissions Closed',
-                `This assignment closed on ${formatDateTimeTh(meta.closesAt)}`,
+                'Submissions Closed',
+                meta.closedManually
+                    ? 'This assignment has been closed by the instructor.'
+                    : `This assignment closed on ${formatDateTimeEn(meta.closesAt)}`,
                 'warning'
             );
         }
@@ -7077,6 +7086,12 @@ function startOfflineQuizRunner() {
         if (!snap.exists()) return;
         offlineState.meta = snap.val() || {};
         renderOfflineStudentBadge();
+        if (!offlineState.submitting) {
+            const winState = AppServices.getAssignmentWindowState(offlineState.meta, Date.now());
+            if (winState.state === 'closed' || offlineState.meta.closedManually) {
+                submitOfflineAttempt('window_closed');
+            }
+        }
     });
 
     // 1-second active timer (pauses when page is hidden/closed per Spec #4)
@@ -8369,9 +8384,11 @@ async function openOfflineTeacherDashboard(assignCode, reviewerPin) {
     await saveTeacherAssignmentLocal({
         assignCode: code,
         title: meta.title || 'Offline Quiz',
+        sourceQuizTitle: meta.sourceQuizTitle || meta.title || 'Offline Quiz',
         pin: reviewerPin,
         createdAt: meta.createdAt || Date.now(),
-        closesAt: meta.closesAt || null
+        closesAt: meta.closesAt || null,
+        closedManually: Boolean(meta.closedManually)
     });
 
     switchScreen('offlineTeacher');
@@ -8411,6 +8428,19 @@ function renderOfflineTeacherHeader() {
             ` &nbsp;|&nbsp; Due: ${formatDateTimeEn(meta.closesAt)}` +
             ` &nbsp;|&nbsp; Time Limit: ${timeLimitStr}` +
             ` &nbsp;|&nbsp; Results: <strong>${releasedStr}</strong>`;
+    }
+
+    const toggleCloseBtn = document.getElementById('btn-offline-toggle-close');
+    if (toggleCloseBtn) {
+        if (isClosed) {
+            toggleCloseBtn.innerText = 'Reopen Formative';
+            toggleCloseBtn.style.color = '#059669';
+            toggleCloseBtn.style.borderColor = 'rgba(5, 150, 105, 0.45)';
+        } else {
+            toggleCloseBtn.innerText = 'Close Formative';
+            toggleCloseBtn.style.color = '#dc2626';
+            toggleCloseBtn.style.borderColor = 'rgba(220, 38, 38, 0.45)';
+        }
     }
 
     const releaseBtn = document.getElementById('btn-offline-release-all');
@@ -9062,6 +9092,18 @@ async function editOfflineAssignmentWindowModal() {
 
     if (!isConfirmed || !updated) return;
     await db.ref(`rooms/offline_${offlineState.assignCode}/meta`).update(updated);
+    offlineState.meta = Object.assign({}, offlineState.meta, updated);
+    await saveTeacherAssignmentLocal({
+        assignCode: offlineState.assignCode,
+        title: offlineState.meta.title || 'Formative Assignment',
+        sourceQuizTitle: offlineState.meta.sourceQuizTitle || offlineState.meta.title || 'Formative Assignment',
+        pin: offlineState.reviewerPin || '',
+        createdAt: offlineState.meta.createdAt || Date.now(),
+        closesAt: updated.closesAt || null,
+        closedManually: Boolean(updated.closedManually)
+    });
+    renderOfflineTeacherHeader();
+    if (typeof renderDashboard === 'function') renderDashboard();
 }
 
 // Wire up offline mode buttons
@@ -9262,6 +9304,69 @@ document.getElementById('btn-offline-share-info')?.addEventListener('click', () 
 
 document.getElementById('btn-offline-edit-window')?.addEventListener('click', () => {
     editOfflineAssignmentWindowModal();
+});
+
+document.getElementById('btn-offline-toggle-close')?.addEventListener('click', async () => {
+    if (!offlineState.assignCode || !db) return;
+    const meta = offlineState.meta || {};
+    const winState = AppServices.getAssignmentWindowState(meta, Date.now());
+    const currentlyClosed = winState.state === 'closed' || Boolean(meta.closedManually);
+
+    if (!currentlyClosed) {
+        const res = await Swal.fire({
+            title: 'Close Formative Now?',
+            text: 'Students will no longer be able to start or submit answers. Any student currently taking the quiz will be auto-submitted immediately.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Close Formative',
+            confirmButtonColor: '#dc2626',
+            cancelButtonText: 'Cancel'
+        });
+        if (!res.isConfirmed) return;
+
+        await db.ref(`rooms/offline_${offlineState.assignCode}/meta`).update({ closedManually: true });
+        offlineState.meta = Object.assign({}, offlineState.meta, { closedManually: true });
+        await saveTeacherAssignmentLocal({
+            assignCode: offlineState.assignCode,
+            title: offlineState.meta.title || 'Formative Assignment',
+            sourceQuizTitle: offlineState.meta.sourceQuizTitle || offlineState.meta.title || 'Formative Assignment',
+            pin: offlineState.reviewerPin || '',
+            createdAt: offlineState.meta.createdAt || Date.now(),
+            closesAt: offlineState.meta.closesAt || null,
+            closedManually: true
+        });
+        renderOfflineTeacherHeader();
+        if (typeof renderDashboard === 'function') renderDashboard();
+    } else {
+        const duePassed = Boolean(meta.closesAt && Number(meta.closesAt) <= Date.now());
+        const res = await Swal.fire({
+            title: 'Reopen Formative?',
+            text: duePassed
+                ? 'The previous due time has already passed. Reopening will clear the due time so students can submit again.'
+                : 'Students will be able to access and submit this formative assignment again.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Reopen Formative',
+            cancelButtonText: 'Cancel'
+        });
+        if (!res.isConfirmed) return;
+
+        const updates = { closedManually: false };
+        if (duePassed) updates.closesAt = null;
+        await db.ref(`rooms/offline_${offlineState.assignCode}/meta`).update(updates);
+        offlineState.meta = Object.assign({}, offlineState.meta, updates);
+        await saveTeacherAssignmentLocal({
+            assignCode: offlineState.assignCode,
+            title: offlineState.meta.title || 'Formative Assignment',
+            sourceQuizTitle: offlineState.meta.sourceQuizTitle || offlineState.meta.title || 'Formative Assignment',
+            pin: offlineState.reviewerPin || '',
+            createdAt: offlineState.meta.createdAt || Date.now(),
+            closesAt: offlineState.meta.closesAt || null,
+            closedManually: false
+        });
+        renderOfflineTeacherHeader();
+        if (typeof renderDashboard === 'function') renderDashboard();
+    }
 });
 
 document.getElementById('btn-offline-release-all')?.addEventListener('click', async () => {
