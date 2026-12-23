@@ -8555,7 +8555,8 @@ function renderOfflineTeacherStudentsTab(container) {
                 <td style="padding:0.65rem; display:flex; gap:0.4rem; flex-wrap:wrap;">
                     <button class="btn-pill btn-pill-primary btn-grade-student" data-sid="${escapeHtml(sid)}" style="padding:0.3rem 0.7rem; font-size:0.82rem;">Grade / Feedback</button>
                     <button class="btn-pill ${isRel ? 'btn-pill-primary' : 'btn-pill-outline'} btn-release-one" data-sid="${escapeHtml(sid)}" style="padding:0.3rem 0.7rem; font-size:0.82rem; ${isRel ? 'background:var(--success); border-color:var(--success); color:#fff;' : ''}" title="${isRel ? 'Click to cancel release for this student' : 'Release result to this student'}">${isRel ? 'Released' : 'Release'}</button>
-                    <button class="btn-pill btn-pill-danger-outline btn-reset-attempt" data-sid="${escapeHtml(sid)}" style="padding:0.3rem 0.7rem; font-size:0.82rem;" title="Reset this student's attempt">Reset</button>
+                    <button class="btn-pill btn-pill-danger-outline btn-reset-attempt" data-sid="${escapeHtml(sid)}" style="padding:0.3rem 0.7rem; font-size:0.82rem;" title="Reset this student's answers so they can retake">Reset</button>
+                    <button class="btn-pill btn-pill-danger-outline btn-delete-attempt" data-sid="${escapeHtml(sid)}" style="padding:0.3rem 0.7rem; font-size:0.82rem; background:#dc2626; border-color:#dc2626; color:#fff;" title="Delete this student from this formative">Delete</button>
                 </td>
             </tr>
         `;
@@ -8622,6 +8623,36 @@ function renderOfflineTeacherStudentsTab(container) {
                 showCancelButton: true,
                 confirmButtonColor: 'var(--danger)',
                 confirmButtonText: 'Reset Attempt',
+                cancelButtonText: 'Cancel'
+            });
+            if (res.isConfirmed) {
+                await db.ref(`rooms/offline_${offlineState.assignCode}/attempts/${sid}`).set({
+                    studentId: sid,
+                    name: att?.name || sid,
+                    status: 'in_progress',
+                    startedAt: Date.now(),
+                    lastActiveAt: Date.now(),
+                    elapsedSec: 0,
+                    answers: {},
+                    grading: {},
+                    pinned: {},
+                    released: false,
+                    overallFeedback: ''
+                });
+            }
+        };
+    });
+    container.querySelectorAll('.btn-delete-attempt').forEach(btn => {
+        btn.onclick = async () => {
+            const sid = btn.dataset.sid;
+            const att = offlineState.attemptsMap?.[sid];
+            const res = await Swal.fire({
+                title: `Delete ${att?.name || sid}?`,
+                text: 'This will permanently remove this student and their submission from this formative assignment.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Delete',
                 cancelButtonText: 'Cancel'
             });
             if (res.isConfirmed) {
