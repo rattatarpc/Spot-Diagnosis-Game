@@ -46,7 +46,15 @@ try {
 ===================================================================== */
 async function writeQuizToRtdb(quizRef, quizArray) {
     const items = Array.isArray(quizArray) ? quizArray : [];
-    await quizRef.remove();
+    let existingKeys = [];
+    try {
+        const existingSnap = await quizRef.once('value');
+        if (existingSnap.exists()) {
+            const val = existingSnap.val();
+            existingKeys = Array.isArray(val) ? val.map((_, idx) => String(idx)) : Object.keys(val || {});
+        }
+    } catch (_) {}
+
     for (let i = 0; i < items.length; i++) {
         const packed = AppServices.packQuestionForRtdb(items[i]);
         if (packed && Array.isArray(packed.imageUrlChunks) && packed.imageUrlChunks.length > 0) {
@@ -59,6 +67,14 @@ async function writeQuizToRtdb(quizRef, quizArray) {
             }
         } else {
             await quizRef.child(String(i)).set(packed);
+        }
+    }
+
+    // Remove any trailing questions if the updated quiz has fewer questions than before
+    for (const key of existingKeys) {
+        const idx = Number(key);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= items.length) {
+            await quizRef.child(key).remove();
         }
     }
 }
@@ -2291,13 +2307,46 @@ document.getElementById('btn-save-library').addEventListener('click', async () =
     }
 
     await saveLocalQuizzes(library);
+
+    // Sync updated questions to any linked Formative Assignment in Firebase
+    let syncedAssignCode = null;
+    if (db && typeof getSavedTeacherAssignments === 'function') {
+        try {
+            const savedAssignments = await getSavedTeacherAssignments();
+            const matchedAssign = savedAssignments.find(a =>
+                (a.sourceQuizTitle && a.sourceQuizTitle === title) ||
+                (a.title && a.title === title)
+            );
+            if (matchedAssign && matchedAssign.assignCode) {
+                const metaSnap = await db.ref(`rooms/offline_${matchedAssign.assignCode}/meta`).once('value');
+                if (metaSnap.exists()) {
+                    Swal.fire({
+                        title: 'Syncing Formative Assignment...',
+                        allowOutsideClick: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+                    const snapshot = JSON.parse(JSON.stringify(customQuizData));
+                    await writeQuizToRtdb(db.ref(`rooms/offline_${matchedAssign.assignCode}/quiz`), snapshot);
+                    if (offlineState && offlineState.assignCode === matchedAssign.assignCode) {
+                        offlineState.quiz = snapshot;
+                    }
+                    syncedAssignCode = matchedAssign.assignCode;
+                }
+            }
+        } catch (syncErr) {
+            console.error('Failed to sync formative assignment:', syncErr);
+            Swal.fire('Saved Locally', `Quiz saved to library, but failed to update Formative: ${syncErr.message || syncErr}`, 'warning');
+            return;
+        }
+    }
+
     Swal.fire({
         toast: true,
         position: 'top-end',
         icon: 'success',
-        title: 'Saved to Library',
+        title: syncedAssignCode ? `Saved & Updated Formative (${syncedAssignCode})` : 'Saved to Library',
         showConfirmButton: false,
-        timer: 1500
+        timer: syncedAssignCode ? 2500 : 1500
     });
 });
 
@@ -6614,7 +6663,7 @@ async function openCreateOfflineAssignmentModal(quiz) {
                     </div>
                 </div>
                 <div style="background:rgba(139,61,255,0.12); border:1px solid #8b3dff; border-radius:8px; padding:0.65rem; font-size:0.82rem; color:var(--text-muted);">
-                    A snapshot of this quiz (${quiz.questions.length} questions) will be stored for this assignment. Future edits to the original quiz will not affect active attempts.
+                    A snapshot of this quiz (${quiz.questions.length} questions) will be stored for this assignment. Saving edits to this quiz in the Maker will automatically sync updates to this formative.
                 </div>
             </div>
         `,
