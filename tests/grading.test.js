@@ -16,7 +16,9 @@ const {
     buildConceptBreakdownItems,
     packQuestionForRtdb,
     unpackQuestionFromRtdb,
-    unpackQuizFromRtdb
+    unpackQuizFromRtdb,
+    getQuestionRubricMax,
+    getEffectiveQuestionScore
 } = require('../app-services.js');
 
 test('Levenshtein distance handles exact and typo matches', () => {
@@ -204,7 +206,7 @@ test('buildConceptBreakdownItems extracts matched student phrases even from lega
     assert.equal(res.items.length, 3);
     assert.equal(res.earnedRubricPts, 15);
     assert.equal(res.maxRubricPts, 30);
-    assert.equal(res.normalizedScore, 50);
+    assert.equal(res.normalizedScore, 15);
     assert.equal(res.fullCount, 1);
     assert.equal(res.partialCount, 1);
     assert.equal(res.noneCount, 1);
@@ -266,4 +268,40 @@ test('packQuestionForRtdb and unpackQuizFromRtdb split and reassemble oversized 
     assert.equal(unpacked[0].imageUrl, qSmall.imageUrl);
     assert.equal(unpacked[1].imageUrl, bigMedia);
     assert.equal(unpacked[1].imageUrlChunks, undefined);
+});
+
+test('getQuestionRubricMax and getEffectiveQuestionScore use raw rubric points and migrate legacy 100-scaled scores', () => {
+    const q = {
+        type: 'typing',
+        acceptedAnswers: [
+            { text: 'Concept 1', points: 5 },
+            { text: 'Concept 2', points: 5 },
+            { text: 'Concept 3', points: 10 },
+            { text: 'Concept 4', points: 10 },
+            { text: 'Concept 5', points: 10 },
+            { text: 'Concept 6', points: 10 }
+        ]
+    };
+    assert.equal(getQuestionRubricMax(q), 50);
+
+    // Legacy attempt saved with autoPoints = 34 (17/50 * 100) should resolve back to 17
+    const legacyEntry = {
+        autoPoints: 34,
+        aiConcepts: [
+            { conceptId: 1, tier: 'partial', points: 2 },
+            { conceptId: 2, tier: 'full', points: 5 },
+            { conceptId: 3, tier: 'full', points: 10 },
+            { conceptId: 4, tier: 'none', points: 0 },
+            { conceptId: 5, tier: 'none', points: 0 },
+            { conceptId: 6, tier: 'none', points: 0 }
+        ]
+    };
+    assert.equal(getEffectiveQuestionScore(q, legacyEntry), 17);
+    assert.equal(computeAttemptTotalScore({ 0: legacyEntry }, [q]), 17);
+
+    // New attempt already saved with raw autoPoints = 17 stays 17
+    assert.equal(getEffectiveQuestionScore(q, { ...legacyEntry, autoPoints: 17 }), 17);
+
+    // Manual teacher override always takes precedence
+    assert.equal(getEffectiveQuestionScore(q, { ...legacyEntry, teacherPoints: 25 }), 25);
 });

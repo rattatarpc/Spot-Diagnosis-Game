@@ -252,6 +252,53 @@ const AppServices = (() => {
         return null;
     }
 
+    function getQuestionRubricMax(q) {
+        if (!q || q.type === 'slide' || q.type === 'info' || q.freePoint) return 0;
+        if (q.type === 'typing') {
+            let raw = [];
+            if (Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 0) raw = q.acceptedAnswers;
+            else if (Array.isArray(q.answerKeys) && q.answerKeys.length > 0) raw = q.answerKeys;
+            else if (Array.isArray(q.rubric) && q.rubric.length > 0) raw = q.rubric;
+            else if (Array.isArray(q.correctAnswers) && q.correctAnswers.length > 0) raw = q.correctAnswers;
+            else if (q.correctAnswer) raw = Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer];
+            const sum = raw.reduce((s, item) => {
+                if (typeof item === 'string') return s + 10;
+                const p = (item && item.points !== undefined && item.points !== null) ? Number(item.points) : 10;
+                return s + (Number.isFinite(p) ? p : 10);
+            }, 0);
+            return sum > 0 ? sum : 100;
+        }
+        return 100;
+    }
+
+    // Resolve effective score for a single question.
+    // Automatically converts legacy 100-normalized autoPoints back to raw configured rubric points.
+    function getEffectiveQuestionScore(q, gradingEntry) {
+        if (!gradingEntry) return 0;
+        if (gradingEntry.teacherPoints !== undefined && gradingEntry.teacherPoints !== null && gradingEntry.teacherPoints !== '') {
+            const tp = Number(gradingEntry.teacherPoints);
+            return Number.isFinite(tp) ? tp : 0;
+        }
+        const autoPts = Number(gradingEntry.autoPoints || 0);
+        if (q && q.type === 'typing' && Array.isArray(gradingEntry.aiConcepts) && gradingEntry.aiConcepts.length > 0) {
+            const rawMax = getQuestionRubricMax(q);
+            if (rawMax > 0 && rawMax !== 100) {
+                const rawEarned = gradingEntry.aiConcepts.reduce((s, c) => s + (Number(c?.points) || 0), 0);
+                const penalty = Number(gradingEntry.penalty || 0);
+                const expectedRaw = q.partialCredit === false
+                    ? ((rawEarned >= rawMax) ? Math.max(0, rawMax - penalty) : 0)
+                    : Math.max(0, Math.min(rawMax, rawEarned - penalty));
+                const legacyScaled = q.partialCredit === false
+                    ? ((rawEarned >= rawMax) ? Math.max(0, 100 - penalty) : 0)
+                    : Math.max(0, Math.min(100, Math.round((rawEarned / rawMax) * 100) - penalty));
+                if (autoPts === legacyScaled) {
+                    return expectedRaw;
+                }
+            }
+        }
+        return Number.isFinite(autoPts) ? autoPts : 0;
+    }
+
     // Compute total score for an attempt from per-question grading entries.
     // Teacher override (teacherPoints) takes precedence over autoPoints when set.
     function computeAttemptTotalScore(grading = {}, quiz = []) {
@@ -262,9 +309,7 @@ const AppServices = (() => {
             if (q && (q.type === 'slide' || q.freePoint)) continue;
             const g = grading && grading[i];
             if (!g) continue;
-            const pts = (g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '')
-                ? Number(g.teacherPoints)
-                : Number(g.autoPoints || 0);
+            const pts = getEffectiveQuestionScore(q, g);
             if (Number.isFinite(pts)) total += pts;
         }
         return total;
@@ -517,7 +562,7 @@ const AppServices = (() => {
         const partialCount = items.filter(it => it.tier === 'partial').length;
         const noneCount = items.filter(it => it.tier === 'none').length;
         const hasTeacher = gradingEntry?.teacherPoints !== undefined && gradingEntry?.teacherPoints !== null && gradingEntry?.teacherPoints !== '';
-        const normalizedScore = hasTeacher ? Number(gradingEntry.teacherPoints) : Number(gradingEntry?.autoPoints ?? 0);
+        const normalizedScore = getEffectiveQuestionScore(q, gradingEntry);
 
         return {
             items,
@@ -599,6 +644,8 @@ const AppServices = (() => {
         canStudentSeeAnswerKey,
         isAttemptReleased,
         findMatchingOfflineAttempt,
+        getQuestionRubricMax,
+        getEffectiveQuestionScore,
         computeAttemptTotalScore,
         buildOfflineAttemptsCsv,
         downloadOfflineAttemptsCsv,

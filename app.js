@@ -1220,12 +1220,11 @@ function getTypingAnswerScore(playerAns, q) {
     }
 
     if (q.partialCredit === false) {
-        return (rawEarned >= rawMax && rawMax > 0) ? Math.max(0, 100 - penalty) : 0;
+        return (rawEarned >= rawMax && rawMax > 0) ? Math.max(0, rawMax - penalty) : 0;
     }
 
-    // Normalized to 100 points maximum
-    const scaledScore = Math.round((rawEarned / rawMax) * 100);
-    const finalScore = Math.max(0, Math.min(100, scaledScore - penalty));
+    // Score equals raw configured rubric points (no scaling to 100)
+    const finalScore = Math.max(0, Math.min(rawMax, rawEarned - penalty));
 
     return finalScore;
 }
@@ -1255,8 +1254,13 @@ function getQuestionAcceptedKeys(q) {
 }
 
 function getTypingMaxPoints(q) {
-    if (!q || q.freePoint || q.type === 'slide') return 0;
-    return 100;
+    if (typeof AppServices !== 'undefined' && typeof AppServices.getQuestionRubricMax === 'function') {
+        return AppServices.getQuestionRubricMax(q);
+    }
+    if (!q || q.freePoint || q.type === 'slide' || q.type === 'info') return 0;
+    const keys = getQuestionAcceptedKeys(q);
+    const sum = keys.reduce((s, k) => s + (Number.isFinite(Number(k.points)) ? Number(k.points) : 10), 0);
+    return sum > 0 ? sum : 100;
 }
 
 // Returns per-key match details: [{text, pts, matched, matchedSyn, matchedExact}, ...]
@@ -2276,18 +2280,21 @@ document.getElementById('btn-save-library').addEventListener('click', async () =
     }
 
     // Validate all questions
-    let invalidCount = 0;
+    let missingTextCount = 0;
+    let invalidMcCount = 0;
     for (let i = 0; i < customQuizData.length; i++) {
         let q = customQuizData[i];
-        if (q.type !== 'info' && (!q.text || q.text.trim() === '')) invalidCount++;
+        if (q.type !== 'info' && (!q.text || q.text.trim() === '')) missingTextCount++;
         if (q.type === 'multiple-choice' && !q.freePoint) {
-            if (!q.correctAnswer) invalidCount++;
-            if (!q.options || q.options.filter(o => o.text.trim() || o.isImage).length < 2) invalidCount++;
+            if (!q.correctAnswer || !q.options || q.options.filter(o => o.text.trim() || o.isImage).length < 2) invalidMcCount++;
         }
     }
 
-    if (invalidCount > 0) {
-        Swal.fire('Warning', `You have ${invalidCount} incomplete question(s). Please fix them before saving.`, 'warning');
+    if (missingTextCount > 0 || invalidMcCount > 0) {
+        const msg = missingTextCount > 0
+            ? 'Please enter a question before saving.'
+            : `You have ${invalidMcCount} incomplete multiple-choice question(s). Please fix them before saving.`;
+        Swal.fire('Warning', msg, 'warning');
         return;
     }
 
@@ -3402,7 +3409,6 @@ window.saveActiveQuestion = async () => {
         if (!text) {
             if (uploadedNewFile) {
                 markMakerDirty();
-                validateMakerForm();
                 return { ok: true, mediaSaved: true };
             }
             throw new Error("Question text is required");
@@ -3530,7 +3536,6 @@ window.saveActiveQuestion = async () => {
         // Silent catch for auto-save
         console.warn("Auto-save validation:", err.message);
         markMakerDirty();
-        validateMakerForm();
         return { ok: false, mediaSaved: false };
     }
 };
@@ -5061,13 +5066,13 @@ async function runAIGrading(q, qIndex) {
 
             let pts = 0;
             if (q.partialCredit === false) {
-                pts = earnedPts >= rubricTotal ? 100 : 0;
+                pts = earnedPts >= rubricTotal ? rubricTotal : 0;
             } else {
-                pts = Math.round((earnedPts / (rubricTotal || 100)) * 100);
+                pts = earnedPts;
             }
 
             const penalty = getTypingPenalty(source.answer, q);
-            pts = Math.max(0, Math.min(100, pts - penalty));
+            pts = Math.max(0, Math.min(rubricTotal || 100, pts - penalty));
             
             updates[`rooms/${roomCode}/players/${source.playerName}/lastPointsEarned`] = pts;
             updates[`rooms/${roomCode}/players/${source.playerName}/awardedPoints/${qIndex}`] = pts;
@@ -6549,13 +6554,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (makerForm) {
         makerForm.addEventListener('change', (e) => {
             markMakerDirty();
-            validateMakerForm();
             saveActiveQuestion();
         });
         makerForm.addEventListener('input', (e) => {
             if (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && ['text', 'url', 'number', 'email'].includes(e.target.type))) {
                 markMakerDirty();
-                validateMakerForm();
                 saveActiveQuestion();
             }
         });
@@ -6621,8 +6624,7 @@ function formatDurationClock(sec) {
 }
 
 function getQuestionMaxScoreOffline(q) {
-    if (!q || q.type === 'slide' || q.freePoint) return 0;
-    return 100;
+    return AppServices.getQuestionRubricMax(q);
 }
 
 // ── Ticket #2: Create Offline Assignment from Quiz Library ───────────────────
@@ -7664,12 +7666,12 @@ async function gradeSingleOfflineTypingQuestion(q, answerText, allowAi = true) {
         let pts = 0;
         if (rubricTotal > 0) {
             if (q.partialCredit === false) {
-                pts = (earnedPts >= rubricTotal) ? 100 : 0;
+                pts = (earnedPts >= rubricTotal) ? rubricTotal : 0;
             } else {
-                pts = Math.round((earnedPts / rubricTotal) * 100);
+                pts = earnedPts;
             }
         }
-        pts = Math.max(0, Math.min(100, pts - penalty));
+        pts = Math.max(0, Math.min(rubricTotal || 100, pts - penalty));
 
         return { autoPoints: pts, aiConcepts: conceptsArr, penalty, needsReview: false };
     } catch (err) {
@@ -7982,7 +7984,7 @@ function renderGradingBreakdownHtml(q, g = {}, ansStr = '', options = {}) {
         ? `${earnedCount} / ${totalCount} concepts`
         : `ได้ ${earnedCount} / ${totalCount} ข้อ`;
     const rubricChip = breakdown.maxRubricPts > 0
-        ? `Rubric: ${breakdown.earnedRubricPts}/${breakdown.maxRubricPts} pts → ${breakdown.normalizedScore}/100`
+        ? `Rubric: ${breakdown.earnedRubricPts} / ${breakdown.maxRubricPts} pts`
         : '';
 
     return `
@@ -8077,8 +8079,7 @@ function renderOfflineReviewAllQuestions() {
     quiz.forEach((q, idx) => {
         if (!q || q.type === 'slide') return;
         const g = (att.grading && att.grading[idx]) || {};
-        const hasTeacherPts = g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '';
-        const finalPts = hasTeacherPts ? Number(g.teacherPoints) : Number(g.autoPoints || 0);
+        const finalPts = AppServices.getEffectiveQuestionScore(q, g);
         const qMax = getQuestionMaxScoreOffline(q);
 
         const ansVal = getOfflineAnswerValue(att, idx);
@@ -8218,8 +8219,7 @@ function renderOfflineReviewPrintAll(meta, att, quiz, totalScore, maxPossible, r
         }
 
         const g = (att.grading && att.grading[idx]) || {};
-        const hasTeacherPts = g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '';
-        const finalPts = hasTeacherPts ? Number(g.teacherPoints) : Number(g.autoPoints || 0);
+        const finalPts = AppServices.getEffectiveQuestionScore(q, g);
         const qMax = getQuestionMaxScoreOffline(q);
 
         qHtml += `
@@ -8421,6 +8421,38 @@ async function openOfflineTeacherDashboard(assignCode, reviewerPin) {
     offlineState.quiz = AppServices.unpackQuizFromRtdb(data.quiz);
     offlineState.attemptsMap = data.attempts || {};
     offlineState.activeTeacherTab = 'students';
+
+    // Migrate any legacy 100-normalized autoPoints on typing questions back to raw rubric points in Firebase
+    try {
+        const migrationUpdates = {};
+        Object.entries(offlineState.attemptsMap).forEach(([sid, att]) => {
+            if (!att || !att.grading) return;
+            let changed = false;
+            const patchedGrading = Object.assign({}, att.grading);
+            offlineState.quiz.forEach((q, idx) => {
+                const g = att.grading[idx];
+                if (!q || q.type !== 'typing' || !g) return;
+                if (g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '') return;
+                const resolved = AppServices.getEffectiveQuestionScore(q, g);
+                if (resolved !== Number(g.autoPoints || 0)) {
+                    migrationUpdates[`rooms/offline_${code}/attempts/${sid}/grading/${idx}/autoPoints`] = resolved;
+                    patchedGrading[idx] = Object.assign({}, g, { autoPoints: resolved });
+                    changed = true;
+                }
+            });
+            if (changed) {
+                const newTotal = AppServices.computeAttemptTotalScore(patchedGrading, offlineState.quiz);
+                migrationUpdates[`rooms/offline_${code}/attempts/${sid}/totalScore`] = newTotal;
+                att.grading = patchedGrading;
+                att.totalScore = newTotal;
+            }
+        });
+        if (Object.keys(migrationUpdates).length > 0) {
+            await db.ref().update(migrationUpdates);
+        }
+    } catch (migErr) {
+        console.warn('Legacy score migration skipped:', migErr);
+    }
 
     // Save active teacher grading session so refreshing the page restores the dashboard immediately
     sessionStorage.setItem('spotDiagnosis_activeOfflineSession', JSON.stringify({
@@ -8721,9 +8753,7 @@ async function openStudentGradingScreen(studentId) {
         const ansVal = getOfflineAnswerValue(att, idx);
         const ansStr = Array.isArray(ansVal) ? ansVal.join(', ') : (ansVal ?? '');
         const g = (att.grading && att.grading[idx]) || {};
-        const effectivePts = (g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '')
-            ? g.teacherPoints
-            : (g.autoPoints ?? 0);
+        const effectivePts = AppServices.getEffectiveQuestionScore(q, g);
         const maxPts = getQuestionMaxScoreOffline(q);
 
         const keyResults = q.type === 'typing' ? getTypingKeyResults(ansStr, q) : null;
@@ -8943,9 +8973,7 @@ function renderOfflineTeacherByQuestionTab(container) {
         const ansVal = getOfflineAnswerValue(att, qIdx);
         const ansStr = Array.isArray(ansVal) ? ansVal.join(', ') : (ansVal ?? '(No response)');
         const g = (att.grading && att.grading[qIdx]) || {};
-        const pts = (g.teacherPoints !== undefined && g.teacherPoints !== null && g.teacherPoints !== '')
-            ? g.teacherPoints
-            : (g.autoPoints ?? 0);
+        const pts = AppServices.getEffectiveQuestionScore(q, g);
         return `
             <div style="display:grid; grid-template-columns:180px 1fr 110px 240px; gap:0.65rem; align-items:center; padding:0.65rem; border-bottom:1px solid var(--glass-border); text-align:left;">
                 <div>
