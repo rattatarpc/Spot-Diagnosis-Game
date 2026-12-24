@@ -3930,7 +3930,16 @@ window.renderMakerList = () => {
         if (q.imageUrl) {
             if (q.mediaType === 'video') {
                 const isYt = q.imageUrl.includes('youtube') || q.imageUrl.includes('youtu.be');
-                thumbHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--primary);"><span style="font-size:1.6rem; line-height:1;">🎬</span><span style="font-size:0.65rem; font-weight:700; letter-spacing:0.04em; color:var(--text-muted);">${isYt ? 'YOUTUBE' : 'VIDEO'}</span></div>`;
+                if (isYt) {
+                    const ytMatch = q.imageUrl.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+                    const ytThumb = ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg` : '';
+                    thumbHtml = ytThumb
+                        ? `<img src="${ytThumb}" style="max-height:100%; max-width:100%; object-fit:contain;" alt=""><span style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.65); color:#fff; font-size:0.62rem; font-weight:700; padding:1px 5px; border-radius:4px;">▶</span>`
+                        : `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--primary);"><span style="font-size:0.72rem; font-weight:700; letter-spacing:0.04em; color:var(--text-muted);">YOUTUBE</span></div>`;
+                } else {
+                    const vidSrc = q.imageUrl.startsWith('data:') ? q.imageUrl : `${q.imageUrl}#t=0.1`;
+                    thumbHtml = `<video src="${escapeHtml(vidSrc)}" preload="metadata" muted playsinline webkit-playsinline onloadedmetadata="try{this.currentTime=Math.min(0.1,this.duration||0)}catch(e){}" style="max-height:100%; max-width:100%; object-fit:contain; pointer-events:none; display:block;"></video><span style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.65); color:#fff; font-size:0.62rem; font-weight:700; padding:1px 5px; border-radius:4px;">▶</span>`;
+                }
             } else {
                 thumbHtml = `<img src="${q.imageUrl}" style="max-height:100%; max-width:100%;">`;
             }
@@ -7523,17 +7532,31 @@ function renderOfflineCurrentQuestion() {
         prevBtn.innerText = '⬅ Previous';
     }
     if (nextBtn) {
-        nextBtn.disabled = idx >= quiz.length - 1;
-        nextBtn.style.opacity = idx >= quiz.length - 1 ? '0.5' : '1';
-        nextBtn.style.cursor = idx >= quiz.length - 1 ? 'not-allowed' : 'pointer';
-        nextBtn.innerText = 'Next ➡';
-        nextBtn.onclick = () => {
-            if (offlineState.currentQIndex < quiz.length - 1) {
-                offlineState.currentQIndex++;
-                renderOfflineQuestionNav();
-                renderOfflineCurrentQuestion();
-            }
-        };
+        const isLast = idx >= quiz.length - 1;
+        nextBtn.disabled = false;
+        nextBtn.style.opacity = '1';
+        nextBtn.style.cursor = 'pointer';
+        if (isLast) {
+            nextBtn.innerText = 'Submit';
+            nextBtn.style.background = 'var(--success)';
+            nextBtn.style.borderColor = 'var(--success)';
+            nextBtn.style.color = '#ffffff';
+            nextBtn.onclick = () => {
+                confirmAndSubmitOfflineAttempt();
+            };
+        } else {
+            nextBtn.innerText = 'Next ➡';
+            nextBtn.style.background = '';
+            nextBtn.style.borderColor = '';
+            nextBtn.style.color = '';
+            nextBtn.onclick = () => {
+                if (offlineState.currentQIndex < quiz.length - 1) {
+                    offlineState.currentQIndex++;
+                    renderOfflineQuestionNav();
+                    renderOfflineCurrentQuestion();
+                }
+            };
+        }
     }
 }
 
