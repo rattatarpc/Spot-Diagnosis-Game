@@ -2052,6 +2052,13 @@ body[data-role="student"] #btn-export-pdf {
 .typing-key-row input[type="number"] {
     width: 80px;
     margin-bottom: 0;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.typing-key-row input[type="number"]::-webkit-outer-spin-button,
+.typing-key-row input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 .typing-key-row button {
     background: none;

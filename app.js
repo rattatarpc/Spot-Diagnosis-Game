@@ -2703,6 +2703,8 @@ makerTypeTabs.forEach(tab => {
         maOptionsDiv.style.display = type === 'multiple-answer' ? 'flex' : 'none';
         tfOptionsDiv.style.display = type === 'true-false' ? 'grid' : 'none';
         typingCorrectDiv.style.display = type === 'typing' ? 'block' : 'none';
+        const aiGroup = document.getElementById('maker-ai-grading-group');
+        if (aiGroup) aiGroup.style.display = type === 'typing' ? 'flex' : 'none';
         if (type === 'typing' && typingKeysContainer.children.length === 0) {
             addTypingKeyRow('', 10, false, false, false);
         }
@@ -2933,6 +2935,8 @@ qTypeSelect.addEventListener('change', (e) => {
     mcOptionsDiv.style.display = isMC ? 'block' : 'none';
     maOptionsDiv.style.display = isMA ? 'block' : 'none';
     typingCorrectDiv.style.display = t === 'typing' ? 'block' : 'none';
+    const aiGroupSel = document.getElementById('maker-ai-grading-group');
+    if (aiGroupSel) aiGroupSel.style.display = t === 'typing' ? 'flex' : 'none';
     tfOptionsDiv.style.display = t === 'true-false' ? 'block' : 'none';
     if (t === 'typing' && typingKeysContainer.children.length === 0) {
         addTypingKeyRow('', 10);
@@ -2997,6 +3001,8 @@ window.editQuestion = (index) => {
         maOptionsDiv.style.display = 'none';
         typingCorrectDiv.style.display = 'none';
         tfOptionsDiv.style.display = 'none';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'none';
         // Clear radios first
         document.querySelectorAll('input.mc-correct-radio').forEach(r => r.checked = false);
         const correctRawSet = new Set((q.correctAnswers || (q.correctAnswer ? [q.correctAnswer] : [])).map(c =>
@@ -3021,6 +3027,8 @@ window.editQuestion = (index) => {
         maOptionsDiv.style.display = 'flex';
         typingCorrectDiv.style.display = 'none';
         tfOptionsDiv.style.display = 'none';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'none';
         // Clear all checkboxes first
         document.querySelectorAll('input.mc-correct-cb').forEach(cb => cb.checked = false);
         const correctRawSet = new Set((q.correctAnswers || (q.correctAnswer ? [q.correctAnswer] : [])).map(c =>
@@ -3045,6 +3053,8 @@ window.editQuestion = (index) => {
         maOptionsDiv.style.display = 'none';
         typingCorrectDiv.style.display = 'none';
         tfOptionsDiv.style.display = 'block';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'none';
         if (q.correctAnswer) {
             const cVal = typeof q.correctAnswer === 'string' ? q.correctAnswer : q.correctAnswer.text;
             const rb = document.querySelector(`input[name="tf-correct"][value="${cVal}"]`);
@@ -3055,11 +3065,15 @@ window.editQuestion = (index) => {
         maOptionsDiv.style.display = 'none';
         typingCorrectDiv.style.display = 'none';
         tfOptionsDiv.style.display = 'none';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'none';
     } else {
         mcOptionsDiv.style.display = 'none';
         maOptionsDiv.style.display = 'none';
         typingCorrectDiv.style.display = 'block';
         tfOptionsDiv.style.display = 'none';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'flex';
         if (document.getElementById('maker-typing-ai-grading')) {
             document.getElementById('maker-typing-ai-grading').checked = q.aiGrading !== false; // Default true if undefined
         }
@@ -3251,6 +3265,8 @@ function resetMakerForm(defaultType = 'question') {
         maOptionsDiv.style.display = 'none';
         typingCorrectDiv.style.display = 'none';
         tfOptionsDiv.style.display = 'none';
+        const aiG = document.getElementById('maker-ai-grading-group');
+        if (aiG) aiG.style.display = 'none';
     } else {
         document.getElementById('maker-form-title').innerText = "Add New Question";
         document.getElementById('maker-form-container').dataset.type = 'question';

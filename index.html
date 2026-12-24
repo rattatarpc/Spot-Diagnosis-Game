@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spot Diagnosis - Get into Your Playground</title>
-    <link rel="stylesheet" href="style.css?v=37">
+    <link rel="stylesheet" href="style.css?v=38">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -515,24 +515,12 @@
 
                                     <!-- Typing Options -->
                                     <div id="maker-typing-correct" style="display:none; background:var(--glass-bg); padding:15px; border-radius:8px; border:1px solid var(--glass-border); width:100%;">
-                                        <!-- AI Grading Toggle -->
-                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid var(--glass-border);">
-                                            <div>
-                                                <strong style="color:var(--text-main); display:flex; align-items:center; gap:5px;">✨ Use AI Auto-Grading</strong>
-                                                <div style="font-size:0.8rem; color:var(--text-muted);">Smartly evaluate synonyms and concepts using AI</div>
-                                            </div>
-                                            <label class="switch" style="position:relative; display:inline-block; width:50px; height:24px;">
-                                                <input type="checkbox" id="maker-typing-ai-grading" checked style="opacity:0; width:0; height:0;">
-                                                <span class="slider round" style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; transition:.4s; border-radius:24px;"></span>
-                                            </label>
-                                        </div>
                                         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
                                             <strong style="color:var(--text-main);">Accepted Answers / Core Concept</strong>
                                             <a href="#" id="guide-link" style="color:var(--primary); font-size:0.85rem;">How to make a key answer</a>
                                         </div>
                                         <div id="typing-keys-container"></div>
                                         <button id="btn-add-typing-key" class="btn-text mt-2">+ Add Answer Key</button>
-                                        <div class="field-hint">Each key is a concept worth its points. Toggle "Exact" for exact-match.</div>
 
                                         <div id="maker-typing-rejected-wrapper" class="mt-4">
                                             <label style="color:var(--text-main);">Rejected Words (Optional) <a href="#" id="rejected-guide-link" style="color:var(--primary); font-size:0.85rem;">What is this?</a></label>
@@ -572,6 +560,15 @@
                                 <div id="maker-free-point-group" style="background:var(--glass-bg); padding:10px 15px; border-radius:8px; border: 1px solid var(--glass-border); display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
                                     <label for="maker-free-point" style="font-size:0.9rem; margin:0; margin-right: 10px; color: var(--text-main); white-space:nowrap; font-weight:bold;">Free Point</label>
                                     <input type="checkbox" id="maker-free-point" style="transform: scale(1.5); margin:0;">
+                                </div>
+
+                                <!-- AI Grading Toggle (Short Answer only) -->
+                                <div id="maker-ai-grading-group" style="display:none; background:var(--glass-bg); padding:10px 15px; border-radius:8px; border: 1px solid var(--glass-border); flex-direction:row; justify-content:space-between; align-items:center; gap:10px;">
+                                    <label for="maker-typing-ai-grading" style="font-size:0.9rem; margin:0; color: var(--text-main); white-space:nowrap; font-weight:bold;">AI Auto-Grading</label>
+                                    <label class="switch" style="position:relative; display:inline-block; width:48px; height:24px; flex-shrink:0;">
+                                        <input type="checkbox" id="maker-typing-ai-grading" checked style="opacity:0; width:0; height:0;">
+                                        <span class="slider round" style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; transition:.4s; border-radius:24px;"></span>
+                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -1355,6 +1352,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
     <script src="app-services.js?v=11"></script>
-    <script src="app.js?v=66"></script>
+    <script src="app.js?v=67"></script>
 </body>
 </html>
