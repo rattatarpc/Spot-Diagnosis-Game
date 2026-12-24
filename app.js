@@ -3887,6 +3887,21 @@ window.renderMakerList = () => {
     const list = document.getElementById('questions-list');
     const editIndex = parseInt(document.getElementById('edit-q-index').value);
 
+    // Build a lightweight signature to avoid rebuilding the entire sidebar DOM (and re-parsing
+    // large media strings) on every autosave keystroke when thumbnails haven't changed.
+    const renderSig = `${editIndex}|` + customQuizData.map((q) => {
+        const url = q.imageUrl || '';
+        const urlSig = url.length > 64 ? `${url.length}:${url.slice(0, 32)}:${url.slice(-16)}` : url;
+        return `${q.type || ''}:${q.text ? 1 : 0}:${q.mediaType || ''}:${urlSig}`;
+    }).join('||');
+
+    if (list._lastRenderSig === renderSig) {
+        const hostBtn = document.getElementById('btn-host-quiz');
+        if (hostBtn) hostBtn.disabled = customQuizData.length === 0;
+        return;
+    }
+    list._lastRenderSig = renderSig;
+
     list.innerHTML = customQuizData.map((q, i) => {
         let typeLabel = 'Quiz';
         if (q.type === 'info') typeLabel = 'Slide';
@@ -3894,6 +3909,16 @@ window.renderMakerList = () => {
         else if (q.type === 'multiple-answer') typeLabel = 'Multiple Answer';
         else if (q.type === 'typing') typeLabel = 'Typing';
         else if (q.type === 'true-false') typeLabel = 'True/False';
+
+        let thumbHtml = '<span style="font-size:2rem; color:var(--text-muted);">📷</span>';
+        if (q.imageUrl) {
+            if (q.mediaType === 'video') {
+                const isYt = q.imageUrl.includes('youtube') || q.imageUrl.includes('youtu.be');
+                thumbHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--primary);"><span style="font-size:1.6rem; line-height:1;">🎬</span><span style="font-size:0.65rem; font-weight:700; letter-spacing:0.04em; color:var(--text-muted);">${isYt ? 'YOUTUBE' : 'VIDEO'}</span></div>`;
+            } else {
+                thumbHtml = `<img src="${q.imageUrl}" style="max-height:100%; max-width:100%;">`;
+            }
+        }
 
         return `
         <div class="maker-thumbnail ${editIndex === i ? 'active' : ''}"
@@ -3907,7 +3932,7 @@ window.renderMakerList = () => {
              ondragend="handleDragEnd(event)"
              style="border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; margin-bottom: 10px; cursor: pointer; box-shadow: ${editIndex === i ? '0 0 0 2px var(--primary)' : 'none'}; background: var(--glass-bg);">
             <div style="background: var(--input-bg); height: 80px; display: flex; align-items: center; justify-content: center; position: relative;">
-                ${q.imageUrl ? (q.mediaType === 'video' ? ((q.imageUrl.includes('youtube') || q.imageUrl.includes('youtu.be')) ? '🎬' : `<video src="${q.imageUrl}" style="max-height:100%; max-width:100%; object-fit:cover;" preload="metadata"></video>`) : `<img src="${q.imageUrl}" style="max-height:100%; max-width:100%;">`) : '<span style="font-size:2rem; color:var(--text-muted);">📷</span>'}
+                ${thumbHtml}
                 <div style="position: absolute; top: 5px; left: 5px; background: rgba(0,0,0,0.5); color: white; border-radius: 4px; padding: 2px 6px; font-size: 0.7rem; font-weight: bold;">${i + 1}</div>
                 ${!q.text ? '<div style="position: absolute; top: 5px; right: 5px; color: var(--danger); font-weight:bold;" title="Question missing text">⚠️</div>' : ''}
             </div>
@@ -4213,18 +4238,22 @@ function renderMediaCommon(q, prefix, autoplay = false) {
         if (imagesEl) imagesEl.style.display = 'none';
         if (vidEl) vidEl.pause();
         if (imagesEl) imagesEl.innerHTML = '';
-        mediaContainer.dataset.currentUrl = '';
-        mediaContainer.dataset.currentType = '';
+        mediaContainer._currentMediaKey = '';
+        mediaContainer._currentMediaType = '';
         return;
     }
 
     if (mediaContainer) {
-        // Only skip re-render for in-game screens (not maker preview, where we always want fresh rendering)
-        if (prefix !== 'maker' && mediaContainer.dataset.currentUrl === mediaKey && mediaContainer.dataset.currentType === q.mediaType) {
-            return; // Media hasn't changed, skip re-rendering to prevent page shaking
+        // Store media key as a JS property (not dataset) so multi-MB Base64 videos aren't
+        // serialized into DOM attributes, and skip re-rendering when media hasn't changed.
+        const currentType = q.mediaType || '';
+        const isSameMedia = mediaContainer._currentMediaKey === mediaKey && mediaContainer._currentMediaType === currentType;
+        const isVisible = mediaContainer.style.display !== 'none';
+        if (isSameMedia && (prefix !== 'maker' || isVisible)) {
+            return; // Media hasn't changed, skip re-rendering to prevent flickering and lag
         }
-        mediaContainer.dataset.currentUrl = mediaKey;
-        mediaContainer.dataset.currentType = q.mediaType || '';
+        mediaContainer._currentMediaKey = mediaKey;
+        mediaContainer._currentMediaType = currentType;
         // maker-media-container uses flexbox; ekg uses flex; others use block
         if (prefix === 'maker') {
             mediaContainer.style.display = 'flex';
@@ -7357,8 +7386,8 @@ function renderOfflineCurrentQuestion() {
     // Render question media using shared renderMediaCommon with 'offline' prefix
     const mediaCont = document.getElementById('offline-media-container');
     if (mediaCont) {
-        mediaCont.dataset.currentUrl = '';
-        mediaCont.dataset.currentType = '';
+        mediaCont._currentMediaKey = '';
+        mediaCont._currentMediaType = '';
     }
     renderMediaCommon(q, 'offline', false);
     const hasMedia = Boolean(mediaCont && mediaCont.style.display !== 'none');
