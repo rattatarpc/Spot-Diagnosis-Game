@@ -3677,11 +3677,12 @@ body:not([data-role="host"]) #results-screen #btn-results-view-score {
 /* Collapsed sidebar: shrink to a thin strip */
 .maker-sidebar.collapsed {
     width: 46px !important;
+    overflow: hidden !important;
 }
 .maker-sidebar.collapsed .maker-sidebar-title,
 .maker-sidebar.collapsed #questions-list,
 .maker-sidebar.collapsed .maker-sidebar-actions {
-    display: none;
+    display: none !important;
 }
 .maker-sidebar.collapsed .maker-sidebar-header {
     flex: 1;
